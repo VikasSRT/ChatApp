@@ -2,8 +2,11 @@ const express = require("express");
 require("dotenv").config();
 const { Server } = require("socket.io");
 const { createServer } = require("http");
+const jwt = require("jsonwebtoken");
 const cors = require("cors");
 const connectDB = require("./config/connectDb");
+const Room = require("./models/Room");
+const User = require("./models/User");
 const authRoutes = require("./routes/auth");
 const chatRoutes = require("./routes/chat");
 const roomRoutes = require("./routes/room");
@@ -32,6 +35,43 @@ const io = new Server(server, {
     origin: process.env.FRONTEND_URL,
   },
 });
+app.set("io", io);
+
+// Verify the handshake token and store the trusted identity for socket handlers.
+const authenticateSocket = async (socket, next) => {
+  const handshakeToken =
+    socket.handshake.auth?.token || socket.handshake.headers.authorization;
+  const token =
+    typeof handshakeToken === "string"
+      ? handshakeToken.replace(/^Bearer\s+/i, "")
+      : "";
+
+  if (!token) {
+    const error = new Error("Authentication required");
+    error.data = { code: "AUTH_REQUIRED" };
+    return next(error);
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded.userId) {
+      throw new Error("Invalid token claims");
+    }
+    const user = await User.findById(decoded.userId).select("username");
+    if (!user) {
+      throw new Error("User not found");
+    }
+    socket.data.userId = String(user._id);
+    socket.data.username = decoded.username || user.username;
+    return next();
+  } catch {
+    const error = new Error("Authentication required");
+    error.data = { code: "AUTH_REQUIRED" };
+    return next(error);
+  }
+};
+
+io.use(authenticateSocket);
 
 let onlineUsers = []; // Yahan hum sab online users ko store karenge
 
@@ -49,73 +89,82 @@ const removeUser = (socketId) => {
   onlineUsers = onlineUsers.filter((user) => user.socketId !== socketId);
 };
 
-io.on("connection", (socket) => {
+// Join only rooms the authenticated user belongs to.
+const handleRoomJoin = async (socket, roomId) => {
+  try {
+    const room = await Room.findOne({
+      _id: roomId,
+      members: socket.data.userId,
+    }).select("_id");
+
+    if (room) {
+      socket.join(String(roomId));
+    } else {
+      socket.emit("roomJoinError", { roomId });
+    }
+  } catch (error) {
+    console.error("Room join failed:", error.message);
+    socket.emit("roomJoinError", { roomId });
+  }
+};
+
+const handleAddUser = (socket) => {
+  removeUser(socket.id);
+  addUser(
+    { userId: socket.data.userId, username: socket.data.username },
+    socket.id,
+  );
+  io.emit("getUsers", onlineUsers);
+};
+
+const handleTyping = (socket, user) => {
+  console.log(user, "is Typing...");
+  socket.broadcast.emit("user-typing", user);
+};
+
+const handleStopTyping = (socket, user) => {
+  socket.broadcast.emit("user-stop-typing", user);
+  console.log(user, "stopped Typing...");
+};
+
+const handleEditMessage = (socket, data) => {
+  console.log("Message Edited:", data.messageId);
+  io.to(data.roomId).emit("message-updated", data);
+};
+
+const handleDeleteMessage = (socket, data) => {
+  io.to(data.roomId).emit("message-deleted", data);
+};
+
+const handleDeleteChat = (socket, data) => {
+  io.to(data.roomId).emit("chat-deleted", data);
+};
+
+const handleEditGroupName = (socket, data) => {
+  io.to(data.roomId).emit("group-name-updated", data);
+};
+
+const handleDisconnect = (socket) => {
+  removeUser(socket.id);
+  io.emit("getUsers", onlineUsers);
+};
+
+// Keep event registration separate from the event behavior for easier scanning.
+const registerSocketHandlers = (socket) => {
   console.log("a user connected", socket.id);
 
-  socket.on("joinRoom", (roomId) => {
-    socket.join(roomId);
-    console.log("User Joined Room with ID :-", roomId);
-  });
+  socket.on("joinRoom", handleRoomJoin.bind(null, socket));
+  socket.on("addUser", handleAddUser.bind(null, socket));
+  socket.on("typing", handleTyping.bind(null, socket));
+  socket.on("stop-typing", handleStopTyping.bind(null, socket));
+  socket.on("edit-message", handleEditMessage.bind(null, socket));
+  socket.on("delete-message", handleDeleteMessage.bind(null, socket));
+  socket.on("delete-chat", handleDeleteChat.bind(null, socket));
+  socket.on("edit-group-name", handleEditGroupName.bind(null, socket));
+  socket.on("disconnect", handleDisconnect.bind(null, socket));
+};
 
-  // 1. User App mein aaya (Frontend se 'addUser' event aayega)
-  socket.on("addUser", (userId) => {
-    // to remove the user if he is already online (in case of two users with same socket id)
-    removeUser(socket.id);
-
-    addUser(userId, socket.id);
-
-    // const uniqueOnlineUsers = [
-    //   ...new Map(onlineUsers.map((user) => [user.socketId, user])).values(),
-    // ];
-
-    // Sabhi logon ko updated list bhej do
-    io.emit("getUsers", onlineUsers);
-  });
-
-  // typing events
-  socket.on("typing", (user) => {
-    console.log(user, "is Typing...");
-    socket.broadcast.emit("user-typing", user);
-  });
-
-  socket.on("stop-typing", (user) => {
-    socket.broadcast.emit("user-stop-typing", user);
-    console.log(user, "stopped Typing...");
-  });
-
-  // for editing messages
-  socket.on("edit-message", (data) => {
-    console.log("Message Edited:", data.messageId);
-    io.to(data.roomId).emit("message-updated", data);
-  });
-
-  // for delete messages
-  socket.on("delete-message", (data) => {
-    io.to(data.roomId).emit("message-deleted", data);
-  });
-
-  // for delete chat
-  socket.on("delete-chat", (data) => {
-    io.to(data.roomId).emit("chat-deleted", data);
-  });
-
-  // for edit group name
-  socket.on("edit-group-name", (data) => {
-    io.to(data.roomId).emit("group-name-updated", data);
-  });
-
-  // for new received message
-  socket.on("newMessage", (data) => {
-    io.to(data.roomId).emit("message received", data);
-  });
-
-  // 2. User chala gaya (Browser band kiya ya net gaya)
-  socket.on("disconnect", () => {
-    removeUser(socket.id);
-    // Sabko bata do ki list change ho gayi hai
-    io.emit("getUsers", onlineUsers);
-  });
-});
+io.on("connection", registerSocketHandlers);
 
 app.use(express.json());
 
@@ -127,10 +176,11 @@ app.use("/api/rooms", protect, roomRoutes);
 app.use("/api/messages", protect, messageRoutes);
 app.use("/api/users", protect, userRoutes);
 
-app.get("/", (req, res) => {
+const handleRootRequest = (req, res) => {
   res.send("Say Hello To Your Chat App!");
-});
+};
+app.get("/", handleRootRequest);
 
-server.listen(process.env.PORT, () =>
-  console.log(`Server is running on port ${process.env.PORT}`),
-);
+const handleServerListening = () =>
+  console.log(`Server is running on port ${process.env.PORT}`);
+server.listen(process.env.PORT, handleServerListening);

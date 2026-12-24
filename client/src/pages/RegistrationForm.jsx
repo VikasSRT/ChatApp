@@ -45,6 +45,7 @@ const formSchema = z
 export function RegistrationForm() {
   const { loading, error, fetchData } = useApi("/auth/register", "POST");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
 
   const form = useForm({
@@ -239,17 +240,19 @@ export function RegistrationForm() {
                       <FormControl>
                         <div className="relative">
                           <Input
-                            type={showPassword ? "text" : "password"}
+                            type={showConfirmPassword ? "text" : "password"}
                             placeholder="••••••••"
                             {...field}
                             className="border-neutral-300 focus:border-black focus:ring-2 focus:ring-black/10 transition-all duration-200 py-5 text-base pr-10"
                           />
                           <button
                             type="button"
-                            onClick={() => setShowPassword(!showPassword)}
+                            onClick={() =>
+                              setShowConfirmPassword(!showConfirmPassword)
+                            }
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-700 focus:outline-none"
                           >
-                            {showPassword ? (
+                            {showConfirmPassword ? (
                               <EyeOff className="h-5 w-5" />
                             ) : (
                               <Eye className="h-5 w-5" />

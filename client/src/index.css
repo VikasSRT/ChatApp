@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]):not([data-disabled]),
+[role="menuitem"]:not([aria-disabled="true"]):not([data-disabled]),
+[role="menuitemcheckbox"]:not([aria-disabled="true"]):not([data-disabled]),
+[role="menuitemradio"]:not([aria-disabled="true"]):not([data-disabled]),
+[role="option"]:not([aria-disabled="true"]):not([data-disabled]),
+option:not(:disabled) {
+  cursor: pointer;
+}
+
 /* For the entire scrollbar */
 ::-webkit-scrollbar {
   width: 7px; /* Adjust the width */

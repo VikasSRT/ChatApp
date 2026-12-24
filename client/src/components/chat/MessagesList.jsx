@@ -2,10 +2,13 @@ import { useAuth } from "@/context/AuthContext";
 import useChatStore from "@/stores/useChatStore";
 import { formatDateLabel, isSameDay } from "@/utils/dateUtils";
 import {
+  AlertCircle,
   Check,
+  Clock3,
   MessageCircle,
   MoreVertical,
   Pencil,
+  RefreshCw,
   Trash2,
   X,
 } from "lucide-react";
@@ -28,6 +31,7 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
     typingUsers,
     deleteMessageHandler,
     editMessageHandler,
+    retryMessageHandler,
   } = useChatStore();
 
   // NEW: Local state for editing
@@ -131,12 +135,14 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
       matchedMessages[searchState.currentMatchIndex]?.messageId === messageId;
 
     return parts.map((part, idx) => {
-      if (regex.test(part)) {
+      if (part.toLowerCase() === searchTerm.toLowerCase()) {
         return (
           <span
             key={idx}
             className={`${
-              isCurrentMatch ? "bg-yellow-300 font-bold" : "bg-yellow-100"
+              isCurrentMatch
+                ? "rounded-sm bg-amber-300 px-0.5 font-bold text-gray-950 ring-1 ring-amber-500/70"
+                : "rounded-sm bg-yellow-100 px-0.5 text-gray-950"
             }`}
           >
             {part}
@@ -162,6 +168,7 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
         </div>
       ) : (
         messages.map((msg, index) => {
+          const messageKey = msg.clientTempId || msg._id;
           const isStartOfDay =
             index === 0 ||
             !isSameDay(
@@ -175,7 +182,7 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
             index > 0 && messages[index - 1]?.sender?._id === msg?.sender?._id;
 
           return (
-            <React.Fragment key={msg._id || index}>
+            <React.Fragment key={messageKey || index}>
               {/* Date separator - now inside the scrollable area */}
               {isStartOfDay && (
                 <div className="flex justify-center my-4">
@@ -196,7 +203,7 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
                   <div
                     className={`flex flex-col justify-end mr-2 w-8 ${
                       isSequence ? "invisible" : ""
-                    }`}
+                    } ${msg.status === "pending" ? "opacity-75" : ""}`}
                   >
                     <div className="h-8 w-8 rounded-full bg-linear-to-br from-violet-100 to-purple-200 border border-white shadow-sm flex items-center justify-center">
                       <span className="text-violet-700 font-bold text-xs uppercase">
@@ -274,7 +281,10 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
                       <div className="flex flex-wrap items-end gap-2">
                         <p
                           ref={(el) => {
-                            if (el) messageRefs.current[msg._id] = el;
+                            if (el) {
+                              messageRefs.current[messageKey] = el;
+                              if (msg._id) messageRefs.current[msg._id] = el;
+                            }
                           }}
                           className={`text-sm leading-relaxed whitespace-pre-wrap ${
                             isCurrentUser ? "text-white" : "text-gray-800"
@@ -309,43 +319,70 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
                         </span>
                       </div>
                     )}
+                    {msg.status === "pending" && (
+                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-violet-200">
+                        <Clock3 className="h-3 w-3" />
+                        <span>Sending</span>
+                      </div>
+                    )}
+                    {msg.status === "failed" && (
+                      <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-[10px] text-red-200">
+                        <AlertCircle className="h-3 w-3" />
+                        <span>{msg.sendError || "Message failed to send"}</span>
+                        {msg.retryable && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 px-2 text-[10px] text-white hover:bg-white/15"
+                            onClick={() =>
+                              retryMessageHandler(msg.clientTempId)
+                            }
+                          >
+                            <RefreshCw className="mr-1 h-3 w-3" /> Retry
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Options Menu (Three Dots) */}
-                  {isCurrentUser && !isEditing && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
+                  {isCurrentUser &&
+                    !isEditing &&
+                    msg.status !== "pending" &&
+                    msg.status !== "failed" && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
+                          >
+                            <MoreVertical className="h-3.5 w-3.5 text-gray-500" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
                         >
-                          <MoreVertical className="h-3.5 w-3.5 text-gray-500" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
-                      >
-                        <DropdownMenuItem
-                          onClick={() => handleEditClick(msg)}
-                          className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-gray-50"
-                        >
-                          <span className="flex items-center">
-                            <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
-                          </span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDelete(msg._id)}
-                          className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-red-50 text-red-600"
-                        >
-                          <span className="flex items-center">
-                            <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
-                          </span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
+                          <DropdownMenuItem
+                            onClick={() => handleEditClick(msg)}
+                            className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-gray-50"
+                          >
+                            <span className="flex items-center">
+                              <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
+                            </span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleDelete(msg._id)}
+                            className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-red-50 text-red-600"
+                          >
+                            <span className="flex items-center">
+                              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+                            </span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                 </div>
               </div>
             </React.Fragment>

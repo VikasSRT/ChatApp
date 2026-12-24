@@ -3,14 +3,28 @@
 const Message = require("../models/Message");
 const Room = require("../models/Room");
 
+const formatMessage = (message, roomId) => ({
+  _id: message._id,
+  content: message.content,
+  sender: message.sender,
+  roomId: String(roomId),
+  createdAt: message.createdAt,
+  updatedAt: message.updatedAt,
+  clientTempId: message.clientTempId,
+});
+
 const sendMessage = async (req, res) => {
   try {
-    const { roomId, content } = req.body;
+    const { roomId, content, clientTempId } = req.body;
     const userId = req.user._id;
-    console.log("userId", userId);
 
     // Validation
-    if (!roomId || !content?.trim()) {
+    if (
+      !roomId ||
+      typeof content !== "string" ||
+      !content.trim() ||
+      (clientTempId && typeof clientTempId !== "string")
+    ) {
       return res.status(400).json({
         message: "Room ID and content are required",
       });
@@ -28,31 +42,54 @@ const sendMessage = async (req, res) => {
       });
     }
 
-    // 2. Create message
+    if (clientTempId) {
+      const existingMessage = await Message.findOne({
+        room: roomId,
+        sender: userId,
+        clientTempId,
+      }).populate("sender", "username avatarUrl");
+
+      if (existingMessage) {
+        return res.status(200).json(formatMessage(existingMessage, roomId));
+      }
+    }
+
     const message = new Message({
       room: roomId,
       sender: userId,
       content: content.trim(),
+      ...(clientTempId ? { clientTempId } : {}),
     });
 
-    await message.save();
+    try {
+      await message.save();
+    } catch (error) {
+      if (error.code === 11000 && clientTempId) {
+        const existingMessage = await Message.findOne({
+          room: roomId,
+          sender: userId,
+          clientTempId,
+        }).populate("sender", "username avatarUrl");
 
-    // 4. Update room's last message and timestamp
+        if (existingMessage) {
+          return res.status(200).json(formatMessage(existingMessage, roomId));
+        }
+      }
+      throw error;
+    }
+
     room.lastMessage = message._id;
     room.updatedAt = Date.now();
     await room.save();
 
-    // 5. Return success (with populated sender for immediate display)
     await message.populate("sender", "username avatarUrl");
+    const responseMessage = formatMessage(message, roomId);
+    req.app
+      .get("io")
+      ?.to(String(roomId))
+      .emit("message received", responseMessage);
 
-    res.status(201).json({
-      _id: message._id,
-      content: message.content,
-      sender: message.sender,
-      roomId,
-      createdAt: message.createdAt,
-      updatedAt: message.updatedAt,
-    });
+    res.status(201).json(responseMessage);
   } catch (error) {
     console.error("Message error:", error);
     res.status(500).json({
@@ -94,6 +131,8 @@ const getMessages = async (req, res) => {
       _id: msg._id,
       content: msg.content,
       sender: msg.sender,
+      roomId: String(roomId),
+      clientTempId: msg.clientTempId,
       currentUserId,
       createdAt: msg.createdAt,
       updatedAt: msg.updatedAt,

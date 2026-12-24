@@ -4,6 +4,9 @@ import { Trash2, X, Edit2 } from "lucide-react";
 import useUIStore from "@/stores/useUIStore";
 import useChatStore from "@/stores/useChatStore";
 
+const MIN_GROUP_NAME_LENGTH = 3;
+const MAX_GROUP_NAME_LENGTH = 50;
+
 const GlobalModals = () => {
   const {
     deleteConfirmModal,
@@ -16,6 +19,16 @@ const GlobalModals = () => {
 
   const [deletingChatId, setDeletingChatId] = useState(null);
   const [editingGroupId, setEditingGroupId] = useState(null);
+  const groupName = editGroupModal.newName || "";
+  const trimmedGroupName = groupName.trim();
+  const groupNameError =
+    trimmedGroupName.length === 0
+      ? "Group name is required."
+      : trimmedGroupName.length < MIN_GROUP_NAME_LENGTH
+        ? `Use at least ${MIN_GROUP_NAME_LENGTH} characters.`
+        : groupName.length > MAX_GROUP_NAME_LENGTH
+          ? `Use no more than ${MAX_GROUP_NAME_LENGTH} characters.`
+          : "";
 
   const handleConfirmDelete = async () => {
     try {
@@ -30,13 +43,11 @@ const GlobalModals = () => {
   };
 
   const handleConfirmEditGroupName = async () => {
-    if (!editGroupModal.newName || editGroupModal.newName.trim().length === 0) {
-      return;
-    }
+    if (groupNameError) return;
 
     try {
       setEditingGroupId(editGroupModal.chatId);
-      await editGroupNameHandler(editGroupModal.chatId, editGroupModal.newName);
+      await editGroupNameHandler(editGroupModal.chatId, trimmedGroupName);
       closeEditModal();
     } catch (error) {
       console.error("Failed to edit group name:", error);
@@ -53,6 +64,10 @@ const GlobalModals = () => {
     closeEditModal();
   };
 
+  const handleEditGroupNameChange = (event) => {
+    setEditModalName(event.target.value);
+  };
+
   return (
     <>
       {/* Delete Confirmation Modal */}
@@ -62,20 +77,22 @@ const GlobalModals = () => {
           onClick={handleCloseDelete}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm mx-4 transform transition-all"
+            className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Icon */}
-            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
-              <Trash2 size={24} className="text-red-600" />
-            </div>
-
-            {/* Header */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-2xl font-bold text-gray-900">Delete Chat?</h2>
+            {/* Keep the delete icon, title, and close action on one line. */}
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100">
+                  <Trash2 size={24} className="text-red-600" />
+                </div>
+                <h2 className="whitespace-nowrap text-xl font-bold text-gray-900 md:text-2xl">
+                  Delete Chat?
+                </h2>
+              </div>
               <button
                 onClick={handleCloseDelete}
-                className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+                className="shrink-0 rounded-lg p-1 transition-colors hover:bg-gray-100"
               >
                 <X size={20} className="text-gray-500" />
               </button>
@@ -124,39 +141,64 @@ const GlobalModals = () => {
           onClick={handleCloseEdit}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm mx-4 transform transition-all"
+            className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Icon */}
-            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-4">
-              <Edit2 size={24} className="text-blue-600" />
-            </div>
-
-            {/* Header */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-2xl font-bold text-gray-900">
-                Edit Group Name
-              </h2>
+            {/* The icon column spans both lines of the heading and description. */}
+            <div className="mb-6 flex items-center gap-3">
+              <div className="flex h-14 w-10 shrink-0 items-center justify-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+                  <Edit2 size={20} className="text-blue-600" />
+                </div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="whitespace-nowrap text-lg font-bold text-gray-900 sm:text-xl md:text-2xl">
+                  Edit Group Name
+                </h2>
+                <p className="text-sm text-gray-600">
+                  Update your group name to something new
+                </p>
+              </div>
               <button
                 onClick={handleCloseEdit}
-                className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+                className="shrink-0 self-start rounded-lg p-1 transition-colors hover:bg-gray-100"
               >
                 <X size={20} className="text-gray-500" />
               </button>
             </div>
 
-            {/* Subtitle */}
-            <p className="text-gray-600 text-sm mb-6">
-              Update your group name to something new
-            </p>
-
             {/* Input */}
             <input
               type="text"
-              value={editGroupModal.newName || ""}
-              onChange={(e) => setEditModalName(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-6"
+              value={groupName}
+              onChange={handleEditGroupNameChange}
+              maxLength={MAX_GROUP_NAME_LENGTH}
+              aria-invalid={Boolean(groupNameError)}
+              aria-describedby="edit-group-name-validation"
+              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                groupNameError ? "border-red-500" : "border-gray-300"
+              }`}
             />
+            <div className="mb-6 mt-1 flex items-start justify-between gap-3 text-xs">
+              <p
+                id="edit-group-name-validation"
+                className={groupNameError ? "text-red-600" : "text-gray-500"}
+                aria-live="polite"
+              >
+                {groupNameError ||
+                  `Group name must be ${MIN_GROUP_NAME_LENGTH}-${MAX_GROUP_NAME_LENGTH} characters.`}
+              </p>
+              <span
+                className={`shrink-0 ${
+                  groupName.length > MAX_GROUP_NAME_LENGTH
+                    ? "text-red-600"
+                    : "text-gray-500"
+                }`}
+                aria-live="polite"
+              >
+                {groupName.length} / {MAX_GROUP_NAME_LENGTH}
+              </span>
+            </div>
 
             {/* Buttons */}
             <div className="flex gap-3 justify-end">
@@ -170,7 +212,7 @@ const GlobalModals = () => {
                 onClick={handleConfirmEditGroupName}
                 disabled={
                   editingGroupId === editGroupModal.chatId ||
-                  !editGroupModal.newName?.trim()
+                  Boolean(groupNameError)
                 }
                 className="px-6 py-2.5 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
               >

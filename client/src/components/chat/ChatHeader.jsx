@@ -2,15 +2,14 @@ import useChatStore from "@/stores/useChatStore";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Info,
   MessageCircle,
   MoreVerticalIcon,
-  User,
   Users,
-  Video,
   Edit2,
   X,
   Search,
@@ -20,37 +19,17 @@ import {
 import { getOnlineStatus } from "@/utils/userUtils";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import useUIStore from "@/stores/useUIStore";
 
 const ChatHeader = ({ searchState, setSearchState }) => {
-  const {
-    activeChatUser,
-    onlineUsers,
-    editGroupNameHandler,
-    startChatHandler,
-  } = useChatStore();
+  const { activeChatUser, onlineUsers, startChatHandler } = useChatStore();
+  const { openEditModal } = useUIStore();
   const { userData } = useAuth();
   const onlineStatus = getOnlineStatus(activeChatUser, onlineUsers);
   const [showMembersModal, setShowMembersModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [newGroupName, setNewGroupName] = useState(activeChatUser?.name || "");
-  const [isEditing, setIsEditing] = useState(false);
 
-  const handleEditGroupName = async () => {
-    if (!newGroupName.trim()) return;
-    setIsEditing(true);
-    try {
-      await editGroupNameHandler(activeChatUser?.id, newGroupName);
-      setShowEditModal(false);
-    } catch (error) {
-      console.error("Failed to edit group name:", error);
-    } finally {
-      setIsEditing(false);
-    }
-  };
-
-  const handleCloseEditModal = () => {
-    setNewGroupName(activeChatUser?.name || "");
-    setShowEditModal(false);
+  const handleOpenEditGroupName = () => {
+    openEditModal(activeChatUser);
   };
 
   // start a direct chat with a member and close modal
@@ -130,23 +109,18 @@ const ChatHeader = ({ searchState, setSearchState }) => {
             >
               <Search className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             </button>
-            <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-              <Video className="h-4 w-4 text-gray-600 dark:text-gray-300" />
-            </button>
-
             {/* NEW: Group Options Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-                  <MoreVerticalIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-56 rounded-xl border border-gray-100 bg-white/90 backdrop-blur-sm shadow-lg p-2"
-              >
-                {activeChatUser?.type.includes("group") ? (
-                  <>
+            {activeChatUser?.type?.includes("group") && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                    <MoreVerticalIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 rounded-xl border border-gray-100 bg-white/90 backdrop-blur-sm shadow-lg p-2"
+                >
                     {/* Group Members Option */}
                     <div
                       onClick={() => setShowMembersModal(true)}
@@ -161,11 +135,8 @@ const ChatHeader = ({ searchState, setSearchState }) => {
                     </div>
 
                     {/* Edit Group Name Option */}
-                    <div
-                      onClick={() => {
-                        setShowEditModal(true);
-                        setNewGroupName(activeChatUser?.name || "");
-                      }}
+                    <DropdownMenuItem
+                      onSelect={handleOpenEditGroupName}
                       className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
                     >
                       <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
@@ -174,7 +145,7 @@ const ChatHeader = ({ searchState, setSearchState }) => {
                       <span className="text-sm font-medium text-gray-700">
                         Edit Group Name
                       </span>
-                    </div>
+                    </DropdownMenuItem>
 
                     {/* Divider */}
                     <div className="my-1 h-px bg-gray-100" />
@@ -188,22 +159,9 @@ const ChatHeader = ({ searchState, setSearchState }) => {
                         Group ID: {activeChatUser?.id}
                       </span>
                     </div>
-                  </>
-                ) : (
-                  <>
-                    {/* Profile Option */}
-                    <div className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer">
-                      <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mr-3">
-                        <User className="h-4 w-4" />
-                      </div>
-                      <span className="text-sm font-medium text-gray-700">
-                        View Profile
-                      </span>
-                    </div>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
       </div>
@@ -354,83 +312,6 @@ const ChatHeader = ({ searchState, setSearchState }) => {
         </div>
       )}
 
-      {/* Edit Group Name Modal */}
-      {showEditModal && (
-        <div
-          className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50"
-          onClick={handleCloseEditModal}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm mx-4 transform transition-all"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Icon */}
-            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-4">
-              <Edit2 size={24} className="text-blue-600" />
-            </div>
-
-            {/* Header */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-2xl font-bold text-gray-900">
-                Edit Group Name
-              </h2>
-              <button
-                onClick={handleCloseEditModal}
-                className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <X size={20} className="text-gray-500" />
-              </button>
-            </div>
-
-            {/* Subtitle */}
-            <p className="text-gray-600 text-sm mb-6">
-              Update your group name to something new
-            </p>
-
-            {/* Content */}
-            <div className="mb-8">
-              <label className="block text-sm font-semibold text-gray-700 mb-3">
-                Group Name
-              </label>
-              <input
-                type="text"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Enter new group name"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white"
-                onKeyPress={(e) => {
-                  if (e.key === "Enter") {
-                    handleEditGroupName();
-                  }
-                }}
-              />
-              <p className="text-xs text-gray-500 mt-2">
-                {newGroupName?.length || 0} / 50 characters
-              </p>
-            </div>
-
-            {/* Buttons */}
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={handleCloseEditModal}
-                className="px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleEditGroupName}
-                disabled={isEditing || !newGroupName?.trim()}
-                className="px-6 py-2.5 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {isEditing && (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                )}
-                Update
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };

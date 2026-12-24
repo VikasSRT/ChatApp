@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Textarea } from "../ui/textarea";
 import EmojiPicker from "emoji-picker-react";
-import { Smile, Paperclip, SendHorizontal } from "lucide-react";
+import { Smile, SendHorizontal } from "lucide-react";
 import useChatStore from "@/stores/useChatStore";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "../ui/button";
@@ -69,13 +69,6 @@ const MessageInput = ({ messagesEndRef }) => {
         >
           <Smile className="h-8 w-8" />
         </Button>
-        <Button
-          variant="ghost"
-          className="text-muted-foreground hover:text-blue-500 hover:bg-blue-50 h-12 w-12 rounded-full cursor-pointer"
-        >
-          <Paperclip className="h-6 w-6" />
-        </Button>
-
         <div className="flex-1 min-w-0">
           <Textarea
             placeholder="Type your message..."
@@ -85,6 +78,7 @@ const MessageInput = ({ messagesEndRef }) => {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 if (!e.shiftKey) {
+                  e.preventDefault();
                   handleSend(e);
                 }
               }

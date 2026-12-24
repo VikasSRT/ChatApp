@@ -13,6 +13,9 @@ const messageSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    clientTempId: {
+      type: String,
+    },
     content: {
       type: String,
       trim: true,
@@ -25,6 +28,14 @@ const messageSchema = new mongoose.Schema(
     // attachments: [ ... ],
   },
   { timestamps: true },
+);
+
+messageSchema.index(
+  { room: 1, sender: 1, clientTempId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientTempId: { $type: "string" } },
+  },
 );
 
 module.exports = mongoose.model("Message", messageSchema);
