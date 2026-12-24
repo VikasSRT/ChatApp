@@ -16,8 +16,6 @@ connectDB();
 const app = express();
 const server = createServer(app);
 
-// deploy check
-
 app.use(
   cors({
     origin: [process.env.FRONTEND_URL, "http://localhost:4000"],
