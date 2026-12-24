@@ -6,6 +6,9 @@ import { useUserSearch } from "@/hooks/useUserSearch";
 import useUIStore from "@/stores/useUIStore";
 import useChatStore from "@/stores/useChatStore";
 
+const MIN_GROUP_NAME_LENGTH = 3;
+const MAX_GROUP_NAME_LENGTH = 50;
+
 const GroupCreationModal = () => {
   const { showGroupModal, setShowGroupModal } = useUIStore();
   const {
@@ -20,31 +23,43 @@ const GroupCreationModal = () => {
   } = useUserSearch();
   const { createGroupChatHandler } = useChatStore();
   const [groupCreating, setGroupCreating] = useState(false);
+  const [groupCreateError, setGroupCreateError] = useState("");
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [groupName, setGroupName] = useState("");
+  const trimmedGroupName = groupName.trim();
+  const groupNameError =
+    trimmedGroupName.length < MIN_GROUP_NAME_LENGTH
+      ? `Use at least ${MIN_GROUP_NAME_LENGTH} characters.`
+      : groupName.length > MAX_GROUP_NAME_LENGTH
+        ? `Use no more than ${MAX_GROUP_NAME_LENGTH} characters.`
+        : "";
+
   const handleCreateGroup = async () => {
-    if (!groupName.trim() || selectedUsers.length < 2) return;
+    if (groupNameError || selectedUsers.length < 2) return;
 
     setGroupCreating(true);
+    setGroupCreateError("");
 
     const selectedUsersForGroup = selectedUsers.map((user) => user._id);
 
     try {
       await createGroupChatHandler({
-        name: groupName,
+        name: trimmedGroupName,
         members: selectedUsersForGroup,
       });
+      setShowGroupModal(false);
+      setGroupName("");
+      setSelectedUsers([]);
+      setSearchText("");
+      setUserSearchResults([]);
     } catch (error) {
-      console.log("Error creating group", error);
+      setGroupCreateError(
+        error?.response?.data?.message ||
+          "Could not create the group. Try again.",
+      );
+    } finally {
+      setGroupCreating(false);
     }
-
-    setShowGroupModal(false);
-    setGroupName("");
-    setSelectedUsers([]);
-    setSearchText("");
-    setUserSearchResults([]);
-
-    setGroupCreating(false);
   };
 
   if (!showGroupModal) return null;
@@ -55,6 +70,7 @@ const GroupCreationModal = () => {
     setUserSearchResults([]);
     setSelectedUsers([]);
     setGroupName("");
+    setGroupCreateError("");
   };
 
   return (
@@ -96,6 +112,7 @@ const GroupCreationModal = () => {
               setUserSearchResults([]);
               setSelectedUsers([]);
               setGroupName("");
+              setGroupCreateError("");
             }}
             className="hover:bg-gray-100 rounded-full"
           >
@@ -109,10 +126,24 @@ const GroupCreationModal = () => {
           <Input
             placeholder="Choose a group name..."
             value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
+            onChange={(event) => {
+              setGroupName(event.target.value);
+              setGroupCreateError("");
+            }}
+            maxLength={MAX_GROUP_NAME_LENGTH}
+            aria-invalid={Boolean(groupNameError)}
             className="w-full py-2 px-3 border border-gray-300 rounded-lg text-lg font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
             autoFocus
           />
+          <div className="mt-1 flex justify-between gap-3 text-xs">
+            <span className={groupNameError ? "text-red-600" : "text-gray-500"}>
+              {groupNameError ||
+                `Group name must be ${MIN_GROUP_NAME_LENGTH}-${MAX_GROUP_NAME_LENGTH} characters.`}
+            </span>
+            <span className="shrink-0 text-gray-500">
+              {groupName.length} / {MAX_GROUP_NAME_LENGTH}
+            </span>
+          </div>
         </div>
         {/* Search & User Selection */}
         <div className="p-5">
@@ -214,7 +245,9 @@ const GroupCreationModal = () => {
                   </div>
                 ) : (
                   userSearchResults.map((user) => {
-                    const isSelected = selectedUsers.includes(user._id);
+                    const isSelected = selectedUsers.some(
+                      (selectedUser) => selectedUser._id === user._id,
+                    );
                     return (
                       <div
                         key={user._id}
@@ -250,9 +283,6 @@ const GroupCreationModal = () => {
                           <p className="font-semibold truncate text-gray-900">
                             {user.username || user.name}
                           </p>
-                          <p className="text-xs text-gray-500 truncate">
-                            {user.email}
-                          </p>
                         </div>
                         {isSelected && (
                           <div className="h-5 w-5 rounded-full bg-indigo-500 flex items-center justify-center border-2 border-white shadow-md">
@@ -278,6 +308,11 @@ const GroupCreationModal = () => {
             )}
           </div>
         </div>
+        {groupCreateError && (
+          <p className="px-5 py-2 text-sm text-red-600" role="alert">
+            {groupCreateError}
+          </p>
+        )}
         {/* Footer Buttons */}
         <div className="p-4 border-t border-gray-100 flex justify-end space-x-3 bg-gray-50">
           <Button
@@ -288,6 +323,7 @@ const GroupCreationModal = () => {
               setUserSearchResults([]);
               setSelectedUsers([]);
               setGroupName("");
+              setGroupCreateError("");
             }}
             disabled={groupCreating}
             className="px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 border border-gray-300 hover:bg-gray-200 transition-colors cursor-pointer"
@@ -297,7 +333,9 @@ const GroupCreationModal = () => {
           <Button
             onClick={handleCreateGroup}
             disabled={
-              !groupName.trim() || selectedUsers.length < 2 || groupCreating
+              Boolean(groupNameError) ||
+              selectedUsers.length < 2 ||
+              groupCreating
             }
             className="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:bg-indigo-300 cursor-pointer"
           >

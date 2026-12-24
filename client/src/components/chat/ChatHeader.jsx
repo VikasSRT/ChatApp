@@ -21,7 +21,7 @@ import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import useUIStore from "@/stores/useUIStore";
 
-const ChatHeader = ({ searchState, setSearchState }) => {
+const ChatHeader = ({ searchState, setSearchState, totalMatches }) => {
   const { activeChatUser, onlineUsers, startChatHandler } = useChatStore();
   const { openEditModal } = useUIStore();
   const { userData } = useAuth();
@@ -184,19 +184,19 @@ const ChatHeader = ({ searchState, setSearchState }) => {
             autoFocus
           />
 
-          {searchState.searchTerm && searchState.totalMatches > 0 && (
+          {searchState.searchTerm && totalMatches > 0 && (
             <span className="text-sm font-medium text-gray-600 min-w-fit">
-              {searchState.currentMatchIndex + 1} of {searchState.totalMatches}
+              {searchState.currentMatchIndex + 1} of {totalMatches}
             </span>
           )}
 
-          {searchState.searchTerm && searchState.totalMatches > 0 && (
+          {searchState.searchTerm && totalMatches > 0 && (
             <>
               <button
                 onClick={() => {
                   const newIndex =
                     searchState.currentMatchIndex === 0
-                      ? searchState.totalMatches - 1
+                      ? totalMatches - 1
                       : searchState.currentMatchIndex - 1;
                   setSearchState({
                     ...searchState,
@@ -216,8 +216,7 @@ const ChatHeader = ({ searchState, setSearchState }) => {
               <button
                 onClick={() => {
                   const newIndex =
-                    searchState.currentMatchIndex ===
-                    searchState.totalMatches - 1
+                    searchState.currentMatchIndex === totalMatches - 1
                       ? 0
                       : searchState.currentMatchIndex + 1;
                   setSearchState({
@@ -243,7 +242,6 @@ const ChatHeader = ({ searchState, setSearchState }) => {
                 searchTerm: "",
                 showSearch: false,
                 currentMatchIndex: 0,
-                totalMatches: 0,
               });
             }}
             className="p-2 rounded-lg hover:bg-gray-100 transition-colors"

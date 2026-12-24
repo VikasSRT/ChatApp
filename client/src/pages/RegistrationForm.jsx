@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 import { useState } from "react";
 import {
@@ -29,7 +29,11 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 const formSchema = z
   .object({
-    username: z.string().min(2, "Name must be at least 2 characters"),
+    username: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(50, "Name must be no more than 50 characters"),
     email: z.string().email("Invalid email address"),
     password: z
       .string()
@@ -56,6 +60,10 @@ export function RegistrationForm() {
       password: "",
       confirmPassword: "",
     },
+  });
+  const passwordValue = useWatch({
+    control: form.control,
+    name: "password",
   });
 
   async function onSubmit(values) {
@@ -163,9 +171,9 @@ export function RegistrationForm() {
                         <FormLabel className="font-medium text-neutral-700">
                           Password
                         </FormLabel>
-                        {form.watch("password") && (
+                        {passwordValue && (
                           <div className="flex items-center gap-1 text-xs">
-                            {passwordRegex.test(form.watch("password")) ? (
+                            {passwordRegex.test(passwordValue) ? (
                               <>
                                 <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
                                 <span className="text-green-600 font-medium">
@@ -207,19 +215,19 @@ export function RegistrationForm() {
                       {/* Password Strength Indicators */}
                       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                         <PasswordRequirement
-                          met={form.watch("password")?.length >= 8}
+                          met={passwordValue?.length >= 8}
                           text="8+ characters"
                         />
                         <PasswordRequirement
-                          met={/[A-Z]/.test(form.watch("password") || "")}
+                          met={/[A-Z]/.test(passwordValue || "")}
                           text="Uppercase letter"
                         />
                         <PasswordRequirement
-                          met={/[a-z]/.test(form.watch("password") || "")}
+                          met={/[a-z]/.test(passwordValue || "")}
                           text="Lowercase letter"
                         />
                         <PasswordRequirement
-                          met={/\d/.test(form.watch("password") || "")}
+                          met={/\d/.test(passwordValue || "")}
                           text="Number"
                         />
                       </div>

@@ -44,6 +44,7 @@ const useChatStore = create((set, get) => {
   const socket = connectWS();
   let hasConnected = false;
   let currentSocketUserData = null;
+  let messageRequestVersion = 0;
 
   const sendMessageAttempt = async (payload) => {
     set((state) => ({
@@ -238,16 +239,18 @@ const useChatStore = create((set, get) => {
 
   const handleMessageDeleted = (data) => {
     set((state) => {
-      const messages = state.messages.filter(
-        (msg) => msg._id !== data?.messageId,
-      );
+      const isActiveRoom = state.activeChatUser?.id === data?.roomId;
+      const messages = isActiveRoom
+        ? state.messages.filter((msg) => msg._id !== data?.messageId)
+        : state.messages;
 
       const updatedChats = state.chats.map((chat) => {
         if (chat.id === data?.roomId) {
           return {
             ...chat,
-            lastMessage: messages?.[messages.length - 1],
-            updatedAt: new Date(),
+            lastMessage: data?.lastMessage || null,
+            updatedAt:
+              data?.updatedAt || data?.lastMessage?.createdAt || new Date(),
           };
         }
         return chat;
@@ -259,15 +262,24 @@ const useChatStore = create((set, get) => {
 
   const handleMessageUpdated = ({ messageId, newContent }) => {
     set((state) => {
-      const updatedMessages = state.messages.map((msg) =>
-        msg._id === messageId
-          ? { ...msg, content: newContent?.content, isEdited: true }
-          : msg,
-      );
+      const roomId = String(newContent?.room || "");
+      const isActiveRoom = state.activeChatUser?.id === roomId;
+      const updatedMessages = isActiveRoom
+        ? state.messages.map((msg) =>
+            msg._id === messageId
+              ? {
+                  ...msg,
+                  ...newContent,
+                  content: newContent?.content,
+                  isEdited: true,
+                }
+              : msg,
+          )
+        : state.messages;
 
       const updatedChats = state.chats
         .map((chat) => {
-          if (chat.id === newContent.room) {
+          if (chat.id === roomId) {
             return {
               ...chat,
               lastMessage: newContent,
@@ -282,22 +294,50 @@ const useChatStore = create((set, get) => {
     });
   };
 
+  const handleGroupMemberLeft = ({ roomId, userId }) => {
+    set((state) => {
+      const removeMember = (chat) => ({
+        ...chat,
+        members: (chat.members || []).filter(
+          (member) => String(member._id) !== String(userId),
+        ),
+      });
+      const chats = state.chats.map((chat) =>
+        chat.id === roomId ? removeMember(chat) : chat,
+      );
+      const activeChatUser =
+        state.activeChatUser?.id === roomId
+          ? removeMember(state.activeChatUser)
+          : state.activeChatUser;
+
+      return { chats, activeChatUser };
+    });
+  };
+
   const handleUserStartedTyping = (user) => {
-    set((state) => ({
-      typingUsers: state.typingUsers.some((item) => item.userId === user.userId)
-        ? state.typingUsers
-        : [...state.typingUsers, user],
-      isTyping: true,
-    }));
+    set((state) => {
+      if (state.activeChatUser?.id !== user.roomId) return state;
+
+      return {
+        typingUsers: state.typingUsers.some(
+          (item) => item.userId === user.userId,
+        )
+          ? state.typingUsers
+          : [...state.typingUsers, user],
+        isTyping: true,
+      };
+    });
   };
 
   const handleUserStoppedTyping = (user) => {
-    set((state) => ({
-      typingUsers: state.typingUsers.filter(
+    set((state) => {
+      if (state.activeChatUser?.id !== user.roomId) return state;
+
+      const typingUsers = state.typingUsers.filter(
         (item) => item.userId !== user.userId,
-      ),
-      isTyping: state.typingUsers.length > 1,
-    }));
+      );
+      return { typingUsers, isTyping: typingUsers.length > 0 };
+    });
   };
 
   const handleChatDeleted = (data) => {
@@ -356,6 +396,7 @@ const useChatStore = create((set, get) => {
 
     getMessagesForUser: async (chatObj) => {
       if (!chatObj?.id) return;
+      const requestVersion = ++messageRequestVersion;
 
       // Set loading state before API call
       set({ loadingMessages: true, messagesLoadingError: null });
@@ -363,6 +404,7 @@ const useChatStore = create((set, get) => {
       try {
         const response = await fetchMessages(chatObj.id);
         const data = response.data;
+        if (requestVersion !== messageRequestVersion) return data;
         const pendingMessages = get().pendingMessagesByRoom[chatObj.id] || [];
         const loadedMessages = data?.messages || [];
         const confirmedTempIds = new Set(
@@ -383,8 +425,6 @@ const useChatStore = create((set, get) => {
           ),
         ];
 
-        console.log("data?.messages", data?.messages);
-
         get().socket.emit("joinRoom", chatObj.id);
         set((state) => {
           const pendingMessagesByRoom = { ...state.pendingMessagesByRoom };
@@ -399,34 +439,47 @@ const useChatStore = create((set, get) => {
             activeChatUser: chatObj,
             loadingMessages: false,
             pendingMessagesByRoom,
+            typingUsers: [],
+            isTyping: false,
           };
         });
 
         return data;
       } catch (error) {
         console.error("Failed to fetch messages:", error);
-        set({
-          messages: [],
-          loadingMessages: false,
-          messagesLoadingError: error.message || "Failed to load messages",
-        });
+        if (requestVersion === messageRequestVersion) {
+          set({
+            messages: [],
+            loadingMessages: false,
+            messagesLoadingError: error.message || "Failed to load messages",
+          });
+        }
         throw error;
       }
     },
 
     editMessageHandler: async (messageId, newContent) => {
-      const { socket, activeChatUser } = get();
+      const { activeChatUser } = get();
       try {
-        // Call API
         const response = await editMessage(newContent, messageId);
-        const data = await response.data;
+        const data = response.data;
+        const roomId = String(data.roomId || activeChatUser?.id || "");
 
-        // If API success, emit socket event
-        socket.emit("edit-message", {
-          roomId: activeChatUser.id,
-          messageId,
-          newContent: data?.data,
-        });
+        set((state) => ({
+          messages:
+            state.activeChatUser?.id === roomId
+              ? state.messages.map((item) =>
+                  item._id === messageId
+                    ? { ...item, ...data.data, isEdited: true }
+                    : item,
+                )
+              : state.messages,
+          chats: state.chats.map((chat) =>
+            chat.id === roomId && chat.lastMessage?._id === messageId
+              ? { ...chat, lastMessage: data.data }
+              : chat,
+          ),
+        }));
 
         return true;
       } catch (error) {
@@ -439,15 +492,12 @@ const useChatStore = create((set, get) => {
       try {
         const response = await deleteMessage(messageId);
         const data = response.data;
-
-        get().socket.emit("delete-message", {
-          messageId,
-          roomId: get().activeChatUser.id,
-        });
+        handleMessageDeleted(data);
 
         return data;
       } catch (error) {
         console.error("Failed to delete messages:", error);
+        throw error;
       }
     },
 
@@ -456,11 +506,7 @@ const useChatStore = create((set, get) => {
 
       if (!message.trim() || !activeChatUser?.id) return;
 
-      const user = {
-        userId: userData?.userId,
-        username: userData?.username,
-      };
-      socket.emit("stop-typing", user);
+      socket.emit("stop-typing", { roomId: activeChatUser.id });
 
       const payload = {
         roomId: activeChatUser.id,
@@ -514,9 +560,10 @@ const useChatStore = create((set, get) => {
       try {
         const response = await createRoom({ userId: user._id });
         const data = response.data;
+        const roomId = data.room._id || data.room.id;
 
         const chatObj = {
-          id: data.room._id,
+          id: roomId,
           isGroup: false,
           name: user?.username,
           type: data.room.type,
@@ -534,20 +581,30 @@ const useChatStore = create((set, get) => {
       try {
         const response = await createGroupChat(groupData);
         const data = response.data;
+        const roomId = data.room._id || data.room.id;
+        const chatObj = {
+          id: roomId,
+          name: data.room.name,
+          isGroup: true,
+          type: data.room.type,
+          members: data.room.members || [],
+        };
 
-        get().socket.emit("joinRoom", data.room._id);
+        get().socket.emit("joinRoom", roomId);
 
         set((state) => ({
-          chats: [...state.chats, data.room],
-          activeChatUser: {
-            id: data.room._id,
-            name: data.room.name,
-            isGroup: true,
-            type: "group",
-          },
+          chats: [...state.chats, { ...data.room, id: roomId }],
+          activeChatUser: chatObj,
         }));
 
-        await get().getMessagesForUser({ id: data.room._id });
+        try {
+          await get().getMessagesForUser(chatObj);
+        } catch (error) {
+          console.error(
+            "Group was created but its messages failed to load:",
+            error,
+          );
+        }
         return data;
       } catch (error) {
         console.error("Failed to start chat:", error);
@@ -561,11 +618,6 @@ const useChatStore = create((set, get) => {
         const data = response.data;
 
         const { activeChatUser } = get();
-
-        // Emit socket event to notify other users
-        get().socket.emit("delete-chat", {
-          roomId,
-        });
 
         // Update local state
         set((state) => {
@@ -591,12 +643,6 @@ const useChatStore = create((set, get) => {
       try {
         const response = await editGroupName(roomId, newName);
         const data = response.data;
-
-        // Emit socket event to notify other users
-        get().socket.emit("edit-group-name", {
-          roomId,
-          newName: data.room.name,
-        });
 
         // Update local state
         set((state) => {
@@ -653,6 +699,7 @@ const useChatStore = create((set, get) => {
       socket.on("message-updated", handleMessageUpdated);
       socket.on("user-typing", handleUserStartedTyping);
       socket.on("user-stop-typing", handleUserStoppedTyping);
+      socket.on("member-left", handleGroupMemberLeft);
       socket.on("chat-deleted", handleChatDeleted);
       socket.on("group-name-updated", handleGroupNameUpdated);
     },
@@ -666,6 +713,7 @@ const useChatStore = create((set, get) => {
       socket.off("group-name-updated", handleGroupNameUpdated);
       socket.off("user-typing", handleUserStartedTyping);
       socket.off("user-stop-typing", handleUserStoppedTyping);
+      socket.off("member-left", handleGroupMemberLeft);
       socket.off("getUsers", handleOnlineUsersUpdated);
       socket.off("connect", handleSocketConnect);
     },

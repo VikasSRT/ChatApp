@@ -11,6 +11,8 @@ import { useAuth } from "@/context/AuthContext";
 
 const Home = () => {
   const { userData } = useAuth();
+  const userId = userData?.userId;
+  const username = userData?.username;
   const {
     connectSocket,
     disconnectSocket,
@@ -20,17 +22,27 @@ const Home = () => {
   } = useChatStore();
 
   useEffect(() => {
-    if (userData?.userId) {
-      connectSocket(userData);
+    if (userId) {
+      connectSocket({ userId, username });
       setupSocketListeners();
-      initializeChats();
+      initializeChats().catch((error) => {
+        console.error("Failed to initialize chats:", error);
+      });
     }
 
     return () => {
       cleanupSocket();
       disconnectSocket();
     };
-  }, [userData?.userId]);
+  }, [
+    userId,
+    username,
+    connectSocket,
+    setupSocketListeners,
+    initializeChats,
+    cleanupSocket,
+    disconnectSocket,
+  ]);
 
   return (
     <TooltipProvider>

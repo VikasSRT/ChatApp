@@ -1,17 +1,20 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/User");
+const { validateRegistration } = require("../utils/validation");
 
 const registerUser = async (req, res) => {
   try {
-    const { username, email, password, confirmPassword } = req.body;
-
-    if (!username || !email || !password || !confirmPassword) {
-      return res.status(400).json({ message: "Please fill in all fields" });
+    const validation = validateRegistration(req.body);
+    if (validation.error) {
+      return res.status(400).json({ message: validation.error });
     }
+    const { username: normalizedUsername, email: normalizedEmail } =
+      validation.value;
+    const { password } = req.body;
 
     const existingUser = await userModel.findOne({
-      $or: [{ email }, { username }],
+      $or: [{ email: normalizedEmail }, { username: normalizedUsername }],
     });
 
     if (existingUser) {
@@ -21,8 +24,8 @@ const registerUser = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await userModel.create({
-      username,
-      email,
+      username: normalizedUsername,
+      email: normalizedEmail,
       password: passwordHash,
     });
 
@@ -31,7 +34,7 @@ const registerUser = async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: "7d",
-      }
+      },
     );
 
     return res.status(201).json({
@@ -44,20 +47,29 @@ const registerUser = async (req, res) => {
       token,
     });
   } catch (error) {
-    console.log("error", error);
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "User already exists" });
+    }
+    console.error("Registration error:", error.message);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
 
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({ message: "Please fill in all fields" });
     }
 
-    const user = await userModel.findOne({ email });
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await userModel.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(400).json({ message: "User not found" });
@@ -72,7 +84,7 @@ const loginUser = async (req, res) => {
     const token = jwt.sign(
       { userId: user._id, username: user.username, email: user.email },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "7d" },
     );
 
     return res.status(200).json({

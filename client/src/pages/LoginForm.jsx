@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 import { useState } from "react";
 import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
@@ -42,6 +42,10 @@ export function LoginForm() {
       email: "",
       password: "",
     },
+  });
+  const passwordValue = useWatch({
+    control: form.control,
+    name: "password",
   });
 
   async function onSubmit(values) {
@@ -126,9 +130,9 @@ export function LoginForm() {
                         <FormLabel className="font-medium text-neutral-700">
                           Password
                         </FormLabel>
-                        {form.watch("password") && (
+                        {passwordValue && (
                           <div className="flex items-center gap-1 text-xs">
-                            {passwordRegex.test(form.watch("password")) ? (
+                            {passwordRegex.test(passwordValue) ? (
                               <>
                                 <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
                                 <span className="text-green-600 font-medium">
@@ -169,19 +173,19 @@ export function LoginForm() {
                       </FormControl>
                       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                         <PasswordRequirement
-                          met={form.watch("password")?.length >= 8}
+                          met={passwordValue?.length >= 8}
                           text="8+ characters"
                         />
                         <PasswordRequirement
-                          met={/[A-Z]/.test(form.watch("password") || "")}
+                          met={/[A-Z]/.test(passwordValue || "")}
                           text="Uppercase letter"
                         />
                         <PasswordRequirement
-                          met={/[a-z]/.test(form.watch("password") || "")}
+                          met={/[a-z]/.test(passwordValue || "")}
                           text="Lowercase letter"
                         />
                         <PasswordRequirement
-                          met={/\d/.test(form.watch("password") || "")}
+                          met={/\d/.test(passwordValue || "")}
                           text="Number"
                         />
                       </div>

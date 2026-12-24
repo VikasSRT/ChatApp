@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "../ui/input";
 
-const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
+const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   const { userData } = useAuth();
   const {
     messages,
@@ -38,7 +38,6 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editText, setEditText] = useState("");
   const messageRefs = useRef({});
-  const [matchedMessages, setMatchedMessages] = useState([]);
 
   // Function to start editing
   const handleEditClick = (msg) => {
@@ -51,35 +50,6 @@ const MessagesList = ({ messagesEndRef, searchState, setSearchState }) => {
     setEditingMessageId(null);
     setEditText("");
   };
-
-  // Function to search messages
-  useEffect(() => {
-    if (searchState.searchTerm.trim()) {
-      const matches = messages
-        .map((msg, idx) => ({
-          messageId: msg._id,
-          messageIndex: idx,
-          content: msg.content,
-        }))
-        .filter((msg) =>
-          msg.content
-            .toLowerCase()
-            .includes(searchState.searchTerm.toLowerCase()),
-        );
-
-      setMatchedMessages(matches);
-      setSearchState({
-        ...searchState,
-        totalMatches: matches.length,
-      });
-    } else {
-      setMatchedMessages([]);
-      setSearchState({
-        ...searchState,
-        totalMatches: 0,
-      });
-    }
-  }, [searchState.searchTerm, messages]);
 
   // Scroll to matched message
   useEffect(() => {

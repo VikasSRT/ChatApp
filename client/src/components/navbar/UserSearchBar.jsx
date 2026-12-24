@@ -73,10 +73,7 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
                   <div
                     key={user?._id || index}
                     className="flex items-center p-3 rounded-md hover:bg-gray-50 cursor-pointer transition-colors group"
-                    onClick={() => {
-                      console.log("Selected user:", user);
-                      handleUserSelect(user);
-                    }}
+                    onClick={() => handleUserSelect(user)}
                   >
                     <Avatar className="h-9 w-9">
                       <AvatarImage
@@ -92,9 +89,6 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
                     <div className="ml-3 flex-1 min-w-0">
                       <p className="font-medium text-gray-800 truncate">
                         {user?.username || `User ${index + 1}`}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">
-                        {user?.email || "user@example.com"}
                       </p>
                     </div>
                     <Button

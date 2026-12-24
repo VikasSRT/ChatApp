@@ -2,6 +2,11 @@
 
 const Room = require("../models/Room"); // Adjust path as needed
 const Message = require("../models/Message"); // Needed for 'lastMessage' population
+const { isRoomMember, validateGroupName } = require("../utils/validation");
+
+const emitRoomEvent = (req, roomId, event, payload) => {
+  req.app.get("io")?.to(String(roomId)).emit(event, payload);
+};
 
 const getChats = async (req, res, next) => {
   // IMPORTANT: Include 'next' argument
@@ -74,7 +79,7 @@ const deleteChat = async (req, res, next) => {
     }
 
     // Check if user is a member of the room
-    if (!room.members.includes(currentUserId)) {
+    if (!isRoomMember(room.members, currentUserId)) {
       return res
         .status(403)
         .json({ message: "You are not a member of this chat" });
@@ -84,9 +89,11 @@ const deleteChat = async (req, res, next) => {
     // For group chats, remove the user from members (soft delete)
     if (room.type === "direct") {
       // Delete all messages associated with this room
-      await Message.deleteMany({ roomId });
+      await Message.deleteMany({ room: roomId });
       // Delete the room
       await Room.findByIdAndDelete(roomId);
+      emitRoomEvent(req, roomId, "chat-deleted", { roomId: String(roomId) });
+      req.app.get("io")?.in(String(roomId)).socketsLeave(String(roomId));
 
       res.status(200).json({
         success: true,
@@ -106,10 +113,20 @@ const deleteChat = async (req, res, next) => {
 
       // If no members left, delete the room
       if (room.members.length === 0) {
-        await Message.deleteMany({ roomId });
+        await Message.deleteMany({ room: roomId });
         await Room.findByIdAndDelete(roomId);
+        emitRoomEvent(req, roomId, "chat-deleted", { roomId: String(roomId) });
+        req.app.get("io")?.in(String(roomId)).socketsLeave(String(roomId));
       } else {
         await room.save();
+        emitRoomEvent(req, roomId, "member-left", {
+          roomId: String(roomId),
+          userId: String(currentUserId),
+        });
+        req.app
+          .get("io")
+          ?.in(`user:${currentUserId}`)
+          .socketsLeave(String(roomId));
       }
 
       res.status(200).json({
@@ -130,16 +147,9 @@ const editGroupName = async (req, res, next) => {
     const { newName } = req.body;
     const currentUserId = req.user._id;
 
-    // Keep edit validation aligned with the group-name field limits.
-    if (typeof newName !== "string") {
-      return res.status(400).json({ message: "Group name is required" });
-    }
-
-    const trimmedName = newName.trim();
-    if (trimmedName.length < 3 || newName.length > 50) {
-      return res.status(400).json({
-        message: "Group name must be between 3 and 50 characters",
-      });
+    const groupName = validateGroupName(newName);
+    if (groupName.error) {
+      return res.status(400).json({ message: groupName.error });
     }
 
     // Find the room
@@ -150,7 +160,7 @@ const editGroupName = async (req, res, next) => {
     }
 
     // Check if user is a member of the room
-    if (!room.members.includes(currentUserId)) {
+    if (!isRoomMember(room.members, currentUserId)) {
       return res
         .status(403)
         .json({ message: "You are not a member of this chat" });
@@ -164,8 +174,12 @@ const editGroupName = async (req, res, next) => {
     }
 
     // Update the group name
-    room.name = trimmedName;
+    room.name = groupName.value;
     await room.save();
+    emitRoomEvent(req, roomId, "group-name-updated", {
+      roomId: String(room._id),
+      newName: room.name,
+    });
 
     res.status(200).json({
       success: true,

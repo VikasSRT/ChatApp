@@ -13,6 +13,35 @@ const formatMessage = (message, roomId) => ({
   clientTempId: message.clientTempId,
 });
 
+const recoverExistingMessage = async (existingMessage, room, roomId, req) => {
+  const latestMessage = await Message.findOne({ room: roomId })
+    .sort({ createdAt: -1, _id: -1 })
+    .select("_id");
+  const isLatestMessage =
+    latestMessage?._id.toString() === existingMessage._id.toString();
+  const needsRoomRepair =
+    isLatestMessage &&
+    room.lastMessage?.toString() !== existingMessage._id.toString();
+
+  if (needsRoomRepair) {
+    room.lastMessage = existingMessage._id;
+    room.updatedAt = new Date();
+    await room.save();
+  }
+
+  await existingMessage.populate("sender", "username avatarUrl");
+  const responseMessage = formatMessage(existingMessage, roomId);
+
+  if (needsRoomRepair) {
+    req.app
+      .get("io")
+      ?.to(String(roomId))
+      .emit("message received", responseMessage);
+  }
+
+  return responseMessage;
+};
+
 const sendMessage = async (req, res) => {
   try {
     const { roomId, content, clientTempId } = req.body;
@@ -50,7 +79,13 @@ const sendMessage = async (req, res) => {
       }).populate("sender", "username avatarUrl");
 
       if (existingMessage) {
-        return res.status(200).json(formatMessage(existingMessage, roomId));
+        const responseMessage = await recoverExistingMessage(
+          existingMessage,
+          room,
+          roomId,
+          req,
+        );
+        return res.status(200).json(responseMessage);
       }
     }
 
@@ -72,7 +107,13 @@ const sendMessage = async (req, res) => {
         }).populate("sender", "username avatarUrl");
 
         if (existingMessage) {
-          return res.status(200).json(formatMessage(existingMessage, roomId));
+          const responseMessage = await recoverExistingMessage(
+            existingMessage,
+            room,
+            roomId,
+            req,
+          );
+          return res.status(200).json(responseMessage);
         }
       }
       throw error;
@@ -161,7 +202,7 @@ const editMessage = async (req, res) => {
     const { content } = req.body;
     const userId = req.user._id;
 
-    if (!content || !content.trim()) {
+    if (typeof content !== "string" || !content.trim()) {
       return res.status(400).json({ message: "Content cannot be empty" });
     }
 
@@ -172,27 +213,40 @@ const editMessage = async (req, res) => {
       return res.status(404).json({ message: "Message not found" });
     }
 
-    // 2. Check permissions (only sender can edit)
+    const roomId = String(message.room);
+    const room = await Room.findOne({ _id: roomId, members: userId }).select(
+      "_id",
+    );
+    if (!room) {
+      return res
+        .status(403)
+        .json({ message: "You don't have access to this chat" });
+    }
+
+    // Only the sender may edit a message while they are still a room member.
     if (message.sender.toString() !== userId.toString()) {
       return res
         .status(403)
         .json({ message: "You can only edit your own messages" });
     }
 
-    console.log("content", content);
-
-    // 3. Update message
     message.content = content.trim();
     message.isEdited = true;
     await message.save();
 
-    // 4. Return updated message
-    // We populate sender to keep the data structure consistent for the frontend
     await message.populate("sender", "username avatarUrl");
+    const updatedMessage = { ...message.toObject(), room: roomId };
+    const eventData = {
+      messageId: String(message._id),
+      roomId,
+      newContent: updatedMessage,
+    };
+    req.app.get("io")?.to(roomId).emit("message-updated", eventData);
 
     res.status(200).json({
       message: "Message updated successfully",
-      data: message,
+      data: updatedMessage,
+      roomId,
     });
   } catch (error) {
     console.error("Edit message error:", error);
@@ -238,20 +292,40 @@ const deleteMessage = async (req, res) => {
     // 4. Delete message
     await message.deleteOne();
 
-    // 5. Update room lastMessage if needed
+    // Keep the room preview in sync if this deletion removed its last message.
     if (room.lastMessage?.toString() === messageId) {
       const lastMessage = await Message.findOne({ room: room._id }).sort({
         createdAt: -1,
+        _id: -1,
       });
 
       room.lastMessage = lastMessage ? lastMessage._id : null;
+      room.updatedAt = new Date();
       await room.save();
     }
 
-    // 6. Success response
+    const currentLastMessage = room.lastMessage
+      ? await Message.findById(room.lastMessage).populate(
+          "sender",
+          "username avatarUrl",
+        )
+      : null;
+    const responseData = {
+      messageId,
+      roomId: String(room._id),
+      updatedAt: room.updatedAt,
+      lastMessage: currentLastMessage
+        ? formatMessage(currentLastMessage, room._id)
+        : null,
+    };
+    req.app
+      .get("io")
+      ?.to(String(room._id))
+      .emit("message-deleted", responseData);
+
     res.status(200).json({
       message: "Message deleted successfully",
-      messageId,
+      ...responseData,
     });
   } catch (error) {
     console.error("Delete message error:", error);

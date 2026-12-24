@@ -76,17 +76,24 @@ io.use(authenticateSocket);
 let onlineUsers = []; // Yahan hum sab online users ko store karenge
 
 const addUser = (userData, socketId) => {
-  // Check karte hain user pehle se list mein toh nahi
-  !onlineUsers.some((user) => user.userId === userData.userId) &&
+  if (!onlineUsers.some((user) => user.socketId === socketId)) {
     onlineUsers.push({
       userId: userData.userId,
       socketId,
       username: userData?.username,
     });
+  }
 };
 
 const removeUser = (socketId) => {
   onlineUsers = onlineUsers.filter((user) => user.socketId !== socketId);
+};
+
+const broadcastOnlineUsers = () => {
+  const uniqueUsers = [
+    ...new Map(onlineUsers.map((user) => [user.userId, user])).values(),
+  ];
+  io.emit("getUsers", uniqueUsers);
 };
 
 // Join only rooms the authenticated user belongs to.
@@ -114,53 +121,65 @@ const handleAddUser = (socket) => {
     { userId: socket.data.userId, username: socket.data.username },
     socket.id,
   );
-  io.emit("getUsers", onlineUsers);
+  broadcastOnlineUsers();
 };
 
-const handleTyping = (socket, user) => {
-  console.log(user, "is Typing...");
-  socket.broadcast.emit("user-typing", user);
+const handleTyping = async (socket, { roomId } = {}) => {
+  if (!roomId) return;
+
+  try {
+    const room = await Room.findOne({
+      _id: roomId,
+      members: socket.data.userId,
+    }).select("_id");
+
+    if (room) {
+      socket.to(String(roomId)).emit("user-typing", {
+        roomId: String(roomId),
+        userId: socket.data.userId,
+        username: socket.data.username,
+      });
+    }
+  } catch (error) {
+    console.error("Typing event failed:", error.message);
+  }
 };
 
-const handleStopTyping = (socket, user) => {
-  socket.broadcast.emit("user-stop-typing", user);
-  console.log(user, "stopped Typing...");
-};
+const handleStopTyping = async (socket, { roomId } = {}) => {
+  if (!roomId) return;
 
-const handleEditMessage = (socket, data) => {
-  console.log("Message Edited:", data.messageId);
-  io.to(data.roomId).emit("message-updated", data);
-};
+  try {
+    const room = await Room.findOne({
+      _id: roomId,
+      members: socket.data.userId,
+    }).select("_id");
 
-const handleDeleteMessage = (socket, data) => {
-  io.to(data.roomId).emit("message-deleted", data);
-};
-
-const handleDeleteChat = (socket, data) => {
-  io.to(data.roomId).emit("chat-deleted", data);
-};
-
-const handleEditGroupName = (socket, data) => {
-  io.to(data.roomId).emit("group-name-updated", data);
+    if (room) {
+      socket.to(String(roomId)).emit("user-stop-typing", {
+        roomId: String(roomId),
+        userId: socket.data.userId,
+        username: socket.data.username,
+      });
+    }
+  } catch (error) {
+    console.error("Stop-typing event failed:", error.message);
+  }
 };
 
 const handleDisconnect = (socket) => {
   removeUser(socket.id);
-  io.emit("getUsers", onlineUsers);
+  broadcastOnlineUsers();
 };
 
 // Keep event registration separate from the event behavior for easier scanning.
 const registerSocketHandlers = (socket) => {
   console.log("a user connected", socket.id);
+  socket.join(`user:${socket.data.userId}`);
 
   socket.on("joinRoom", handleRoomJoin.bind(null, socket));
   socket.on("addUser", handleAddUser.bind(null, socket));
   socket.on("typing", handleTyping.bind(null, socket));
   socket.on("stop-typing", handleStopTyping.bind(null, socket));
-  socket.on("edit-message", handleEditMessage.bind(null, socket));
-  socket.on("delete-message", handleDeleteMessage.bind(null, socket));
-  socket.on("delete-chat", handleDeleteChat.bind(null, socket));
-  socket.on("edit-group-name", handleEditGroupName.bind(null, socket));
   socket.on("disconnect", handleDisconnect.bind(null, socket));
 };
 

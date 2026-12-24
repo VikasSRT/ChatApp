@@ -24,8 +24,6 @@ const ConversationSidebar = () => {
     activeChatUser,
     setActiveChatUser,
     getMessagesForUser,
-    deleteChatHandler,
-    editGroupNameHandler,
   } = useChatStore();
 
   const [openMenuId, setOpenMenuId] = useState(null);

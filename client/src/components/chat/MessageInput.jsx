@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Textarea } from "../ui/textarea";
-import EmojiPicker from "emoji-picker-react";
 import { Smile, SendHorizontal } from "lucide-react";
 import useChatStore from "@/stores/useChatStore";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "../ui/button";
+
+const EmojiPicker = lazy(() => import("emoji-picker-react"));
 
 const MessageInput = ({ messagesEndRef }) => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -31,7 +32,7 @@ const MessageInput = ({ messagesEndRef }) => {
   // Scroll to bottom whenever messages change or someone starts typing
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isTyping]);
+  }, [messages, isTyping, messagesEndRef]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -46,18 +47,20 @@ const MessageInput = ({ messagesEndRef }) => {
   return (
     <div className="border-t p-4 bg-card/70 relative">
       {showEmojiPicker && (
-        <div
-          ref={emojiRef}
-          className="absolute bottom-20 left-4 z-50 shadow-xl rounded-xl"
-        >
-          <EmojiPicker
-            onEmojiClick={onEmojiClick}
-            theme="auto"
-            searchDisabled={false}
-            width={300}
-            height={400}
-          />
-        </div>
+        <Suspense fallback={null}>
+          <div
+            ref={emojiRef}
+            className="absolute bottom-20 left-4 z-50 shadow-xl rounded-xl"
+          >
+            <EmojiPicker
+              onEmojiClick={onEmojiClick}
+              theme="auto"
+              searchDisabled={false}
+              width={300}
+              height={400}
+            />
+          </div>
+        </Suspense>
       )}
       <div className="flex items-end space-x-2 max-w-3xl mx-auto">
         <Button

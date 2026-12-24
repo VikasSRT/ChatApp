@@ -15,15 +15,13 @@ const protect = async (req, res, next) => {
 
       req.user = await userModel.findById(decoded.userId).select("-password");
 
-      console.log("req.user", req.user);
-
       if (req.user) {
         next();
       } else {
         res.status(401).json({ message: "Not authorized, user not found" });
       }
     } catch (error) {
-      console.log("error", error);
+      console.warn("Authorization failed:", error.message);
       res.status(401).json({ message: "Not authorized, token failed" });
     }
   }
