@@ -121,44 +121,44 @@ const ChatHeader = ({ searchState, setSearchState }) => {
                   align="end"
                   className="w-56 rounded-xl border border-gray-100 bg-white/90 backdrop-blur-sm shadow-lg p-2"
                 >
-                    {/* Group Members Option */}
-                    <div
-                      onClick={() => setShowMembersModal(true)}
-                      className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mr-3">
-                        <Users className="h-4 w-4" />
-                      </div>
-                      <span className="text-sm font-medium text-gray-700">
-                        View Group Members
-                      </span>
+                  {/* Group Members Option */}
+                  <div
+                    onClick={() => setShowMembersModal(true)}
+                    className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mr-3">
+                      <Users className="h-4 w-4" />
                     </div>
+                    <span className="text-sm font-medium text-gray-700">
+                      View Group Members
+                    </span>
+                  </div>
 
-                    {/* Edit Group Name Option */}
-                    <DropdownMenuItem
-                      onSelect={handleOpenEditGroupName}
-                      className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
-                        <Edit2 className="h-4 w-4" />
-                      </div>
-                      <span className="text-sm font-medium text-gray-700">
-                        Edit Group Name
-                      </span>
-                    </DropdownMenuItem>
-
-                    {/* Divider */}
-                    <div className="my-1 h-px bg-gray-100" />
-
-                    {/* Group ID */}
-                    <div className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-default">
-                      <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 mr-3">
-                        <Info className="h-4 w-4" />
-                      </div>
-                      <span className="text-xs text-gray-500">
-                        Group ID: {activeChatUser?.id}
-                      </span>
+                  {/* Edit Group Name Option */}
+                  <DropdownMenuItem
+                    onSelect={handleOpenEditGroupName}
+                    className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
+                      <Edit2 className="h-4 w-4" />
                     </div>
+                    <span className="text-sm font-medium text-gray-700">
+                      Edit Group Name
+                    </span>
+                  </DropdownMenuItem>
+
+                  {/* Divider */}
+                  <div className="my-1 h-px bg-gray-100" />
+
+                  {/* Group ID */}
+                  <div className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-default">
+                    <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 mr-3">
+                      <Info className="h-4 w-4" />
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      Group ID: {activeChatUser?.id}
+                    </span>
+                  </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -311,7 +311,6 @@ const ChatHeader = ({ searchState, setSearchState }) => {
           </div>
         </div>
       )}
-
     </>
   );
 };
