@@ -39,6 +39,26 @@ const mergeCanonicalMessage = (messages, message) => {
   }, []);
 };
 
+const upsertChat = (chats, incomingChat) => {
+  const chatId = String(incomingChat.id || incomingChat._id);
+  const existingChat = chats.find((chat) => String(chat.id) === chatId);
+  const mergedChat = existingChat
+    ? {
+        ...existingChat,
+        ...incomingChat,
+        id: chatId,
+        lastMessage: existingChat.lastMessage || incomingChat.lastMessage,
+      }
+    : { ...incomingChat, id: chatId };
+  const updatedChats = existingChat
+    ? chats.map((chat) => (String(chat.id) === chatId ? mergedChat : chat))
+    : [...chats, mergedChat];
+
+  return updatedChats.sort(
+    (first, second) => new Date(second.updatedAt) - new Date(first.updatedAt),
+  );
+};
+
 const useChatStore = create((set, get) => {
   // Initialize WebSocket
   const socket = connectWS();
@@ -196,6 +216,10 @@ const useChatStore = create((set, get) => {
   // Named listeners keep socket registration readable and allow precise cleanup.
   const handleOnlineUsersUpdated = (users) => {
     set({ onlineUsers: users });
+  };
+
+  const handleChatCreated = (chat) => {
+    set((state) => ({ chats: upsertChat(state.chats, chat) }));
   };
 
   // Reconcile sender echoes and update the conversation preview for every room.
@@ -593,7 +617,7 @@ const useChatStore = create((set, get) => {
         get().socket.emit("joinRoom", roomId);
 
         set((state) => ({
-          chats: [...state.chats, { ...data.room, id: roomId }],
+          chats: upsertChat(state.chats, { ...data.room, id: roomId }),
           activeChatUser: chatObj,
         }));
 
@@ -694,6 +718,7 @@ const useChatStore = create((set, get) => {
     setupSocketListeners: () => {
       const { socket } = get();
       socket.on("getUsers", handleOnlineUsersUpdated);
+      socket.on("chat-created", handleChatCreated);
       socket.on("message received", handleMessageReceived);
       socket.on("message-deleted", handleMessageDeleted);
       socket.on("message-updated", handleMessageUpdated);
@@ -715,6 +740,7 @@ const useChatStore = create((set, get) => {
       socket.off("user-stop-typing", handleUserStoppedTyping);
       socket.off("member-left", handleGroupMemberLeft);
       socket.off("getUsers", handleOnlineUsersUpdated);
+      socket.off("chat-created", handleChatCreated);
       socket.off("connect", handleSocketConnect);
     },
 

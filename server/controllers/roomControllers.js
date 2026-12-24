@@ -3,6 +3,36 @@ const Room = require("../models/Room");
 const User = require("../models/User");
 const { validateGroupName } = require("../utils/validation");
 
+const emitChatCreated = (req, room) => {
+  const io = req.app.get("io");
+  if (!io) return;
+
+  for (const member of room.members) {
+    const memberId = String(member._id);
+    const userRoom = `user:${memberId}`;
+    const visibleMembers = room.members.filter(
+      (roomMember) => String(roomMember._id) !== memberId,
+    );
+    const otherMember = visibleMembers[0];
+    const chat = {
+      id: String(room._id),
+      name:
+        room.type === "direct"
+          ? otherMember?.username || "Unknown User"
+          : room.name,
+      type: room.type,
+      isGroup: room.type !== "direct",
+      members: visibleMembers,
+      avatarUrl: room.type === "direct" ? otherMember?.avatarUrl || null : null,
+      lastMessage: null,
+      updatedAt: room.updatedAt,
+    };
+
+    io.in(userRoom).socketsJoin(String(room._id));
+    io.to(userRoom).emit("chat-created", chat);
+  }
+};
+
 // Create 1-on-1 chat
 const createDirectChat = async (req, res) => {
   try {
@@ -45,6 +75,8 @@ const createDirectChat = async (req, res) => {
       type: "direct",
       members: [currentUserId, userId],
     });
+    await room.populate("members", "username avatarUrl");
+    emitChatCreated(req, room);
 
     res.status(201).json({
       message: "Direct chat created",
@@ -108,6 +140,7 @@ const createGroupChat = async (req, res) => {
       admins: [currentUserId], // Creator is admin
     });
     await room.populate("members", "username avatarUrl");
+    emitChatCreated(req, room);
 
     res.status(201).json({
       message: "Group created",

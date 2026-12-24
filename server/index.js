@@ -96,7 +96,23 @@ const broadcastOnlineUsers = () => {
   io.emit("getUsers", uniqueUsers);
 };
 
-// Join only rooms the authenticated user belongs to.
+// Subscribe each tab to every current chat so inactive-chat messages arrive live.
+const joinUserRooms = async (socket) => {
+  try {
+    const rooms = await Room.find({ members: socket.data.userId }).select(
+      "_id",
+    );
+    const roomIds = rooms.map((room) => String(room._id));
+
+    if (roomIds.length) {
+      await socket.join(roomIds);
+    }
+  } catch (error) {
+    console.error("Failed to join user chat rooms:", error.message);
+  }
+};
+
+// Validate explicit room joins as well as automatically joined rooms.
 const handleRoomJoin = async (socket, roomId) => {
   try {
     const room = await Room.findOne({
@@ -181,6 +197,7 @@ const registerSocketHandlers = (socket) => {
   socket.on("typing", handleTyping.bind(null, socket));
   socket.on("stop-typing", handleStopTyping.bind(null, socket));
   socket.on("disconnect", handleDisconnect.bind(null, socket));
+  joinUserRooms(socket);
 };
 
 io.on("connection", registerSocketHandlers);
