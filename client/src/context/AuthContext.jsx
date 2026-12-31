@@ -9,7 +9,11 @@ const AuthProvider = ({ children }) => {
     if (!storedToken) return null;
 
     try {
-      jwtDecode(storedToken);
+      const decoded = jwtDecode(storedToken);
+      if (!decoded.exp || decoded.exp * 1000 <= Date.now()) {
+        localStorage.removeItem("token");
+        return null;
+      }
       return storedToken;
     } catch {
       localStorage.removeItem("token");

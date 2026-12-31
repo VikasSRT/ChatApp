@@ -6,6 +6,7 @@ import useUIStore from "@/stores/useUIStore";
 import useChatStore from "@/stores/useChatStore";
 import { cn } from "@/lib/utils";
 import { getOnlineStatus } from "@/utils/userUtils";
+import { formatRelativeTime } from "@/utils/dateUtils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const ConversationSidebar = () => {
@@ -188,7 +189,10 @@ const ConversationSidebar = () => {
                           {chatObj?.name}
                         </h3>
                         <span className="text-xs text-gray-500 shrink-0 ml-2">
-                          {i === 0 ? "2m ago" : `${i * 5}m ago`}
+                          {formatRelativeTime(
+                            chatObj?.lastMessage?.createdAt ||
+                              chatObj?.updatedAt,
+                          )}
                         </span>
                       </div>
 

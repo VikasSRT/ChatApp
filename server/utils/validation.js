@@ -1,5 +1,6 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+const MAX_MESSAGE_LENGTH = 5000;
 
 const isRoomMember = (members, userId) =>
   Array.isArray(members) &&
@@ -72,9 +73,42 @@ const normalizeSearchQuery = (query) => {
   return { value: query.trim().toLowerCase() };
 };
 
+const validateMessageContent = (content) => {
+  if (typeof content !== "string" || !content.trim()) {
+    return { error: "Message content is required" };
+  }
+  if (content.length > MAX_MESSAGE_LENGTH) {
+    return {
+      error: `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer`,
+    };
+  }
+  return { value: content.trim() };
+};
+
+const normalizePagination = ({ limit, before } = {}) => {
+  const parsedLimit = limit === undefined ? 50 : Number(limit);
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 50) {
+    return { error: "Limit must be between 1 and 50" };
+  }
+
+  let cursor = null;
+  if (before !== undefined) {
+    const date = new Date(before);
+    if (typeof before !== "string" || isNaN(date.getTime())) {
+      return { error: "Invalid pagination cursor" };
+    }
+    cursor = date;
+  }
+
+  return { value: { limit: parsedLimit, before: cursor } };
+};
+
 module.exports = {
   isRoomMember,
   normalizeSearchQuery,
   validateGroupName,
   validateRegistration,
+  validateMessageContent,
+  normalizePagination,
+  MAX_MESSAGE_LENGTH,
 };

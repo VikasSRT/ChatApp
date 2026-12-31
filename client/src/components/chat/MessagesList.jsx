@@ -32,6 +32,9 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
     deleteMessageHandler,
     editMessageHandler,
     retryMessageHandler,
+    hasMoreMessages,
+    loadingOlderMessages,
+    loadOlderMessages,
   } = useChatStore();
 
   // NEW: Local state for editing
@@ -137,227 +140,247 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
           <p className="text-sm font-medium">No messages yet. Say hello! 👋</p>
         </div>
       ) : (
-        messages.map((msg, index) => {
-          const messageKey = msg.clientTempId || msg._id;
-          const isStartOfDay =
-            index === 0 ||
-            !isSameDay(
-              new Date(messages[index - 1].createdAt),
-              new Date(msg.createdAt),
-            );
-
-          const isCurrentUser = msg?.sender?._id === userData?.userId;
-          const isEditing = editingMessageId === msg._id;
-          const isSequence =
-            index > 0 && messages[index - 1]?.sender?._id === msg?.sender?._id;
-
-          return (
-            <React.Fragment key={messageKey || index}>
-              {/* Date separator - now inside the scrollable area */}
-              {isStartOfDay && (
-                <div className="flex justify-center my-4">
-                  <span className="bg-gray-200 text-gray-600 px-3 py-1 rounded-full text-xs">
-                    {formatDateLabel(msg.createdAt)}
-                  </span>
-                </div>
-              )}
-
-              {/* Message bubble */}
-              <div
-                className={`flex w-full group ${
-                  isCurrentUser ? "justify-end" : "justify-start"
-                } ${isSequence ? "mt-1" : "mt-4"}`}
+        <>
+          {hasMoreMessages && (
+            <div className="flex justify-center mb-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loadingOlderMessages}
+                onClick={() => loadOlderMessages()}
               >
-                {/* Avatar: Only show for others, and only if it's the start of a sequence or standalone */}
-                {!isCurrentUser && (
-                  <div
-                    className={`flex flex-col justify-end mr-2 w-8 ${
-                      isSequence ? "invisible" : ""
-                    } ${msg.status === "pending" ? "opacity-75" : ""}`}
-                  >
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-violet-100 to-purple-200 border border-white shadow-sm flex items-center justify-center">
-                      <span className="text-violet-700 font-bold text-xs uppercase">
-                        {msg?.sender?.username?.charAt(0)}
-                      </span>
-                    </div>
+                {loadingOlderMessages ? "Loading..." : "Load older messages"}
+              </Button>
+            </div>
+          )}
+          {messages.map((msg, index) => {
+            const messageKey = msg.clientTempId || msg._id;
+            const isStartOfDay =
+              index === 0 ||
+              !isSameDay(
+                new Date(messages[index - 1].createdAt),
+                new Date(msg.createdAt),
+              );
+
+            const isCurrentUser = msg?.sender?._id === userData?.userId;
+            const isEditing = editingMessageId === msg._id;
+            const isSequence =
+              index > 0 &&
+              messages[index - 1]?.sender?._id === msg?.sender?._id;
+
+            return (
+              <React.Fragment key={messageKey || index}>
+                {/* Date separator - now inside the scrollable area */}
+                {isStartOfDay && (
+                  <div className="flex justify-center my-4">
+                    <span className="bg-gray-200 text-gray-600 px-3 py-1 rounded-full text-xs">
+                      {formatDateLabel(msg.createdAt)}
+                    </span>
                   </div>
                 )}
 
+                {/* Message bubble */}
                 <div
-                  className={`flex items-end gap-2 max-w-[75%] ${
-                    isCurrentUser ? "flex-row-reverse" : "flex-row"
-                  }`}
+                  className={`flex w-full group ${
+                    isCurrentUser ? "justify-end" : "justify-start"
+                  } ${isSequence ? "mt-1" : "mt-4"}`}
                 >
-                  <div
-                    className={`relative px-4 py-2 shadow-sm transition-all ${
-                      isCurrentUser
-                        ? "bg-violet-600 text-white rounded-2xl rounded-tr-sm"
-                        : "bg-white text-gray-800 border border-gray-100 rounded-2xl rounded-tl-sm"
-                    }`}
-                  >
-                    {/* Username: Only show for others in group chats */}
-                    {!isCurrentUser && !isSequence && (
-                      <span className="text-[11px] font-bold text-violet-600 block mb-1">
-                        {msg?.sender?.username}
-                      </span>
-                    )}
-
-                    {/* Conditional Rendering: Edit Input vs Text */}
-                    {isEditing ? (
-                      <div className="flex flex-col space-y-2 min-w-[220px]">
-                        <Input
-                          multiline="true"
-                          className={`min-h-10 text-sm border-none focus-visible:ring-1 focus-visible:ring-offset-0 ${
-                            isCurrentUser
-                              ? "bg-white/10 text-white placeholder:text-white/50 focus-visible:ring-white/30"
-                              : "bg-gray-50 text-black focus-visible:ring-violet-400"
-                          }`}
-                          value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleUpdate(msg._id);
-                            if (e.key === "Escape") handleCancelEdit();
-                          }}
-                          autoFocus
-                        />
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className={`h-6 w-6 hover:bg-black/10 cursor-pointer ${
-                              isCurrentUser
-                                ? "text-red-200 hover:text-red-100"
-                                : "text-red-500 hover:text-red-600"
-                            }`}
-                            onClick={handleCancelEdit}
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className={`h-6 w-6 hover:bg-black/10 cursor-pointer ${
-                              isCurrentUser
-                                ? "text-green-200 hover:text-green-100"
-                                : "text-green-600 hover:text-green-700"
-                            }`}
-                            onClick={() => handleUpdate(msg._id)}
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap items-end gap-2">
-                        <p
-                          ref={(el) => {
-                            if (el) {
-                              messageRefs.current[messageKey] = el;
-                              if (msg._id) messageRefs.current[msg._id] = el;
-                            }
-                          }}
-                          className={`text-sm leading-relaxed whitespace-pre-wrap ${
-                            isCurrentUser ? "text-white" : "text-gray-800"
-                          }`}
-                        >
-                          {searchState.searchTerm
-                            ? renderHighlightedText(
-                                typeof msg?.content === "object"
-                                  ? JSON.stringify(msg.content)
-                                  : msg?.content,
-                                searchState.searchTerm,
-                                msg._id,
-                              )
-                            : typeof msg?.content === "object"
-                              ? JSON.stringify(msg.content)
-                              : msg?.content}
-                          {msg.isEdited && (
-                            <span className="text-[10px] ml-1 opacity-60 italic">
-                              (edited)
-                            </span>
-                          )}
-                        </p>
-                        <span
-                          className={`text-[10px] min-w-fit ${
-                            isCurrentUser ? "text-violet-200" : "text-gray-400"
-                          }`}
-                        >
-                          {new Date(msg?.createdAt)?.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                  {/* Avatar: Only show for others, and only if it's the start of a sequence or standalone */}
+                  {!isCurrentUser && (
+                    <div
+                      className={`flex flex-col justify-end mr-2 w-8 ${
+                        isSequence ? "invisible" : ""
+                      } ${msg.status === "pending" ? "opacity-75" : ""}`}
+                    >
+                      <div className="h-8 w-8 rounded-full bg-linear-to-br from-violet-100 to-purple-200 border border-white shadow-sm flex items-center justify-center">
+                        <span className="text-violet-700 font-bold text-xs uppercase">
+                          {msg?.sender?.username?.charAt(0)}
                         </span>
                       </div>
-                    )}
-                    {msg.status === "pending" && (
-                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-violet-200">
-                        <Clock3 className="h-3 w-3" />
-                        <span>Sending</span>
-                      </div>
-                    )}
-                    {msg.status === "failed" && (
-                      <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-[10px] text-red-200">
-                        <AlertCircle className="h-3 w-3" />
-                        <span>{msg.sendError || "Message failed to send"}</span>
-                        {msg.retryable && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 px-2 text-[10px] text-white hover:bg-white/15"
-                            onClick={() =>
-                              retryMessageHandler(msg.clientTempId)
-                            }
-                          >
-                            <RefreshCw className="mr-1 h-3 w-3" /> Retry
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
-                  {/* Options Menu (Three Dots) */}
-                  {isCurrentUser &&
-                    !isEditing &&
-                    msg.status !== "pending" &&
-                    msg.status !== "failed" && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
+                  <div
+                    className={`flex items-end gap-2 max-w-[75%] ${
+                      isCurrentUser ? "flex-row-reverse" : "flex-row"
+                    }`}
+                  >
+                    <div
+                      className={`relative px-4 py-2 shadow-sm transition-all ${
+                        isCurrentUser
+                          ? "bg-violet-600 text-white rounded-2xl rounded-tr-sm"
+                          : "bg-white text-gray-800 border border-gray-100 rounded-2xl rounded-tl-sm"
+                      }`}
+                    >
+                      {/* Username: Only show for others in group chats */}
+                      {!isCurrentUser && !isSequence && (
+                        <span className="text-[11px] font-bold text-violet-600 block mb-1">
+                          {msg?.sender?.username}
+                        </span>
+                      )}
+
+                      {/* Conditional Rendering: Edit Input vs Text */}
+                      {isEditing ? (
+                        <div className="flex flex-col space-y-2 min-w-[220px]">
+                          <Input
+                            multiline="true"
+                            className={`min-h-10 text-sm border-none focus-visible:ring-1 focus-visible:ring-offset-0 ${
+                              isCurrentUser
+                                ? "bg-white/10 text-white placeholder:text-white/50 focus-visible:ring-white/30"
+                                : "bg-gray-50 text-black focus-visible:ring-violet-400"
+                            }`}
+                            value={editText}
+                            onChange={(e) => setEditText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleUpdate(msg._id);
+                              if (e.key === "Escape") handleCancelEdit();
+                            }}
+                            autoFocus
+                          />
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className={`h-6 w-6 hover:bg-black/10 cursor-pointer ${
+                                isCurrentUser
+                                  ? "text-red-200 hover:text-red-100"
+                                  : "text-red-500 hover:text-red-600"
+                              }`}
+                              onClick={handleCancelEdit}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className={`h-6 w-6 hover:bg-black/10 cursor-pointer ${
+                                isCurrentUser
+                                  ? "text-green-200 hover:text-green-100"
+                                  : "text-green-600 hover:text-green-700"
+                              }`}
+                              onClick={() => handleUpdate(msg._id)}
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-end gap-2">
+                          <p
+                            ref={(el) => {
+                              if (el) {
+                                messageRefs.current[messageKey] = el;
+                                if (msg._id) messageRefs.current[msg._id] = el;
+                              }
+                            }}
+                            className={`text-sm leading-relaxed whitespace-pre-wrap ${
+                              isCurrentUser ? "text-white" : "text-gray-800"
+                            }`}
                           >
-                            <MoreVertical className="h-3.5 w-3.5 text-gray-500" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
-                        >
-                          <DropdownMenuItem
-                            onClick={() => handleEditClick(msg)}
-                            className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-gray-50"
+                            {searchState.searchTerm
+                              ? renderHighlightedText(
+                                  typeof msg?.content === "object"
+                                    ? JSON.stringify(msg.content)
+                                    : msg?.content,
+                                  searchState.searchTerm,
+                                  msg._id,
+                                )
+                              : typeof msg?.content === "object"
+                                ? JSON.stringify(msg.content)
+                                : msg?.content}
+                            {msg.isEdited && (
+                              <span className="text-[10px] ml-1 opacity-60 italic">
+                                (edited)
+                              </span>
+                            )}
+                          </p>
+                          <span
+                            className={`text-[10px] min-w-fit ${
+                              isCurrentUser
+                                ? "text-violet-200"
+                                : "text-gray-400"
+                            }`}
                           >
-                            <span className="flex items-center">
-                              <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
-                            </span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleDelete(msg._id)}
-                            className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-red-50 text-red-600"
+                            {new Date(msg?.createdAt)?.toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+                      )}
+                      {msg.status === "pending" && (
+                        <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-violet-200">
+                          <Clock3 className="h-3 w-3" />
+                          <span>Sending</span>
+                        </div>
+                      )}
+                      {msg.status === "failed" && (
+                        <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-[10px] text-red-200">
+                          <AlertCircle className="h-3 w-3" />
+                          <span>
+                            {msg.sendError || "Message failed to send"}
+                          </span>
+                          {msg.retryable && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-[10px] text-white hover:bg-white/15"
+                              onClick={() =>
+                                retryMessageHandler(msg.clientTempId)
+                              }
+                            >
+                              <RefreshCw className="mr-1 h-3 w-3" /> Retry
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Options Menu (Three Dots) */}
+                    {isCurrentUser &&
+                      !isEditing &&
+                      msg.status !== "pending" &&
+                      msg.status !== "failed" && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
+                            >
+                              <MoreVertical className="h-3.5 w-3.5 text-gray-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            className="w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
                           >
-                            <span className="flex items-center">
-                              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
-                            </span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                            <DropdownMenuItem
+                              onClick={() => handleEditClick(msg)}
+                              className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-gray-50"
+                            >
+                              <span className="flex items-center">
+                                <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
+                              </span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(msg._id)}
+                              className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-red-50 text-red-600"
+                            >
+                              <span className="flex items-center">
+                                <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+                              </span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                  </div>
                 </div>
-              </div>
-            </React.Fragment>
-          );
-        })
+              </React.Fragment>
+            );
+          })}
+        </>
       )}
 
       {/* Improved Typing Indicator */}

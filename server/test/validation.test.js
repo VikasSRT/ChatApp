@@ -6,6 +6,9 @@ const {
   normalizeSearchQuery,
   validateGroupName,
   validateRegistration,
+  validateMessageContent,
+  normalizePagination,
+  MAX_MESSAGE_LENGTH,
 } = require("../utils/validation");
 
 test("room membership compares ObjectId values instead of object identity", () => {
@@ -65,4 +68,26 @@ test("user search rejects blank or oversized queries and normalizes valid ones",
     "Search must be 1-50 characters",
   );
   assert.equal(normalizeSearchQuery("  CASE  ").value, "case");
+});
+
+test("message content is trimmed and capped at the supported size", () => {
+  assert.equal(validateMessageContent("  hello  ").value, "hello");
+  assert.equal(validateMessageContent("   ").error, "Message content is required");
+  assert.match(
+    validateMessageContent("x".repeat(MAX_MESSAGE_LENGTH + 1)).error,
+    /5000 characters or fewer/,
+  );
+});
+
+test("pagination defaults safely and rejects invalid cursors or limits", () => {
+  assert.deepEqual(normalizePagination().value, { limit: 50, before: null });
+  assert.equal(normalizePagination({ limit: 51 }).error, "Limit must be between 1 and 50");
+  assert.equal(normalizePagination({ limit: 10, before: "not-a-date" }).error, "Invalid pagination cursor");
+
+  const valid = normalizePagination({
+    limit: 25,
+    before: "2026-12-31T12:00:00.000Z",
+  });
+  assert.equal(valid.value.limit, 25);
+  assert.equal(valid.value.before.toISOString(), "2026-12-31T12:00:00.000Z");
 });

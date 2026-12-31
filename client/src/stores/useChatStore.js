@@ -413,6 +413,9 @@ const useChatStore = create((set, get) => {
     isChatLoadingError: null,
     loadingMessages: false,
     messagesLoadingError: null,
+    loadingOlderMessages: false,
+    hasMoreMessages: false,
+    nextMessageCursor: null,
 
     // Actions
     setActiveChatUser: (chatUser) => set({ activeChatUser: chatUser }),
@@ -465,6 +468,9 @@ const useChatStore = create((set, get) => {
             pendingMessagesByRoom,
             typingUsers: [],
             isTyping: false,
+            loadingOlderMessages: false,
+            hasMoreMessages: Boolean(data?.hasMore),
+            nextMessageCursor: data?.nextCursor || null,
           };
         });
 
@@ -478,6 +484,39 @@ const useChatStore = create((set, get) => {
             messagesLoadingError: error.message || "Failed to load messages",
           });
         }
+        throw error;
+      }
+    },
+
+    loadOlderMessages: async () => {
+      const { activeChatUser, nextMessageCursor, loadingOlderMessages } = get();
+      if (!activeChatUser?.id || !nextMessageCursor || loadingOlderMessages)
+        return;
+
+      set({ loadingOlderMessages: true });
+      try {
+        const response = await fetchMessages(activeChatUser.id, {
+          limit: 50,
+          before: nextMessageCursor,
+        });
+        const data = response.data;
+        set((state) => {
+          const incomingIds = new Set(
+            (data?.messages || []).map((message) => String(message._id)),
+          );
+          const existingMessages = state.messages.filter(
+            (message) => !incomingIds.has(String(message._id)),
+          );
+          return {
+            messages: [...(data?.messages || []), ...existingMessages],
+            loadingOlderMessages: false,
+            hasMoreMessages: Boolean(data?.hasMore),
+            nextMessageCursor: data?.nextCursor || null,
+          };
+        });
+      } catch (error) {
+        console.error("Failed to load older messages:", error);
+        set({ loadingOlderMessages: false });
         throw error;
       }
     },

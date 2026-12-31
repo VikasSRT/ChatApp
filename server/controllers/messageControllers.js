@@ -2,6 +2,10 @@
 
 const Message = require("../models/Message");
 const Room = require("../models/Room");
+const {
+  validateMessageContent,
+  normalizePagination,
+} = require("../utils/validation");
 
 const formatMessage = (message, roomId) => ({
   _id: message._id,
@@ -48,14 +52,14 @@ const sendMessage = async (req, res) => {
     const userId = req.user._id;
 
     // Validation
+    const validatedContent = validateMessageContent(content);
     if (
       !roomId ||
-      typeof content !== "string" ||
-      !content.trim() ||
+      validatedContent.error ||
       (clientTempId && typeof clientTempId !== "string")
     ) {
       return res.status(400).json({
-        message: "Room ID and content are required",
+        message: validatedContent.error || "Room ID and content are required",
       });
     }
 
@@ -92,7 +96,7 @@ const sendMessage = async (req, res) => {
     const message = new Message({
       room: roomId,
       sender: userId,
-      content: content.trim(),
+      content: validatedContent.value,
       ...(clientTempId ? { clientTempId } : {}),
     });
 
@@ -146,6 +150,10 @@ const getMessages = async (req, res) => {
   try {
     const { roomId } = req.params;
     const currentUserId = req.user._id;
+    const pagination = normalizePagination(req.query);
+    if (pagination.error) {
+      return res.status(400).json({ message: pagination.error });
+    }
 
     // 1. Verify user has access to this room
     const room = await Room.findOne({
@@ -159,13 +167,20 @@ const getMessages = async (req, res) => {
       });
     }
 
-    // 2. Fetch messages with proper population
-    const messages = await Message.find({ room: roomId })
-      .sort({ createdAt: 1 }) // Oldest first for proper display
+    // 2. Fetch the newest page at or before the cursor, then return oldest-first
+    const query = { room: roomId };
+    if (pagination.value.before) {
+      query.createdAt = { $lt: pagination.value.before };
+    }
+    const messages = await Message.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(pagination.value.limit)
       .populate({
         path: "sender",
         select: "username avatarUrl",
       });
+
+    messages.reverse();
 
     // 3. Format messages for frontend
     const formattedMessages = messages.map((msg) => ({
@@ -180,10 +195,13 @@ const getMessages = async (req, res) => {
     }));
 
     // 4. Return success
+    const oldestMessage = formattedMessages[0];
     res.status(200).json({
       messages: formattedMessages,
       roomId: roomId,
       chatType: room.type,
+      hasMore: formattedMessages.length === pagination.value.limit,
+      nextCursor: oldestMessage?.createdAt || null,
     });
   } catch (error) {
     console.error("Message fetch error:", error);
@@ -202,8 +220,9 @@ const editMessage = async (req, res) => {
     const { content } = req.body;
     const userId = req.user._id;
 
-    if (typeof content !== "string" || !content.trim()) {
-      return res.status(400).json({ message: "Content cannot be empty" });
+    const validatedContent = validateMessageContent(content);
+    if (validatedContent.error) {
+      return res.status(400).json({ message: validatedContent.error });
     }
 
     // 1. Find message
@@ -230,7 +249,7 @@ const editMessage = async (req, res) => {
         .json({ message: "You can only edit your own messages" });
     }
 
-    message.content = content.trim();
+    message.content = validatedContent.value;
     message.isEdited = true;
     await message.save();
 
