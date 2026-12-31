@@ -76,13 +76,13 @@ The default backend port is `5000`, and Vite normally serves the frontend on `ht
 
 ## Environment Variables
 
-| Variable        | Location | Purpose |
-| --------------- | -------- | ------- |
-| `MONGODB_URI`   | Server   | MongoDB connection URI |
+| Variable        | Location | Purpose                                             |
+| --------------- | -------- | --------------------------------------------------- |
+| `MONGODB_URI`   | Server   | MongoDB connection URI                              |
 | `JWT_SECRET`    | Server   | Private secret used to sign and verify JWT sessions |
-| `PORT`          | Server   | HTTP and Socket.IO server port |
-| `FRONTEND_URL`  | Server   | Allowed browser frontend origin |
-| `VITE_BASE_URL` | Client   | Backend origin, without the `/api` suffix |
+| `PORT`          | Server   | HTTP and Socket.IO server port                      |
+| `FRONTEND_URL`  | Server   | Allowed browser frontend origin                     |
+| `VITE_BASE_URL` | Client   | Backend origin, without the `/api` suffix           |
 
 ## Available Scripts
 
