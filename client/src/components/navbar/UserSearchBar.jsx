@@ -1,5 +1,5 @@
 import React from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,15 +13,11 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
     isUsersLoading,
     isUserLoadingError,
     searchHandler,
-    setSearchText,
-    setHasSearched,
-    setUserSearchResults,
+    resetSearch,
   } = useUserSearch();
 
   const handleUserSelect = (user) => {
-    setSearchText("");
-    setUserSearchResults([]);
-    setHasSearched(false);
+    resetSearch();
     if (onStartChat) {
       onStartChat(user);
     }
@@ -38,15 +34,26 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
           value={searchText}
           onChange={(e) => searchHandler(e.target.value)}
           placeholder="Search users..."
-          className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all w-full"
+          className="pl-10 pr-16 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all w-full"
           autoComplete="off"
         />
 
         {/* Loading indicator inside input */}
         {isUsersLoading && searchText && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+          <div className="absolute right-10 top-1/2 -translate-y-1/2">
             <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
+        )}
+        {searchText && (
+          <button
+            type="button"
+            className="clear-search-button absolute right-2 top-1/2 -translate-y-1/2"
+            onClick={resetSearch}
+            aria-label="Clear user search"
+            title="Clear search"
+          >
+            <X className="h-4 w-4" />
+          </button>
         )}
       </div>
 
@@ -80,7 +87,7 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
                         src={user?.avatar || `/avatars/${(index % 5) + 1}.png`}
                         alt={user?.username}
                       />
-                      <AvatarFallback className="bg-primary/10 text-primary font-medium">
+                      <AvatarFallback className="font-medium">
                         {user?.name?.charAt(0) ||
                           user?.username?.charAt(0) ||
                           "U"}
@@ -94,7 +101,7 @@ const UserSearchBar = ({ onStartChat, className = "" }) => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-xs px-2 border-gray-600 border-2 text-primary cursor-pointer hover:bg-primary/5"
+                      className="search-chat-action h-8 text-xs px-2 border-gray-600 border-2 text-primary cursor-pointer hover:bg-primary/5"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleUserSelect(user);

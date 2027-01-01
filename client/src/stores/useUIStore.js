@@ -33,6 +33,31 @@ const useUIStore = create((set) => ({
       },
     }),
 
+  messageDeleteConfirmModal: {
+    isOpen: false,
+    messageId: null,
+    messageContent: "",
+  },
+  openDeleteMessageModal: (message) =>
+    set({
+      messageDeleteConfirmModal: {
+        isOpen: true,
+        messageId: message._id,
+        messageContent:
+          typeof message.content === "string"
+            ? message.content
+            : JSON.stringify(message.content ?? ""),
+      },
+    }),
+  closeDeleteMessageModal: () =>
+    set({
+      messageDeleteConfirmModal: {
+        isOpen: false,
+        messageId: null,
+        messageContent: "",
+      },
+    }),
+
   // edit group name modal state
   editGroupModal: {
     isOpen: false,

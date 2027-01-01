@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "../ui/input";
+import useUIStore from "@/stores/useUIStore";
 
 const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   const { userData } = useAuth();
@@ -29,15 +30,15 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
     loadingMessages,
     isTyping,
     typingUsers,
-    deleteMessageHandler,
     editMessageHandler,
     retryMessageHandler,
     hasMoreMessages,
     loadingOlderMessages,
     loadOlderMessages,
   } = useChatStore();
+  const { openDeleteMessageModal } = useUIStore();
 
-  // NEW: Local state for editing
+  // Local state for editing
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editText, setEditText] = useState("");
   const messageRefs = useRef({});
@@ -52,6 +53,14 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   const handleCancelEdit = () => {
     setEditingMessageId(null);
     setEditText("");
+  };
+
+  const handleLoadOlderMessages = () => {
+    loadOlderMessages();
+  };
+
+  const handleRetryMessage = (clientTempId) => {
+    retryMessageHandler(clientTempId);
   };
 
   // Scroll to matched message
@@ -83,14 +92,6 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
       setEditText("");
     } catch (error) {
       console.error("Failed to update message", error);
-    }
-  };
-
-  const handleDelete = (messageId) => {
-    try {
-      deleteMessageHandler(messageId);
-    } catch (error) {
-      console.log("error: failed to delete message", error);
     }
   };
 
@@ -127,7 +128,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 bg-amber-50/60 custom-scrollbar">
+    <div className="message-timeline flex-1 overflow-y-auto p-4 bg-amber-50/60 custom-scrollbar">
       {loadingMessages ? (
         <div className="flex justify-center py-8">
           <div className="w-8 h-8 border-4 border-violet-600 border-t-transparent rounded-full animate-spin" />
@@ -148,7 +149,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                 variant="outline"
                 size="sm"
                 disabled={loadingOlderMessages}
-                onClick={() => loadOlderMessages()}
+                onClick={handleLoadOlderMessages}
               >
                 {loadingOlderMessages ? "Loading..." : "Load older messages"}
               </Button>
@@ -193,8 +194,8 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                         isSequence ? "invisible" : ""
                       } ${msg.status === "pending" ? "opacity-75" : ""}`}
                     >
-                      <div className="h-8 w-8 rounded-full bg-linear-to-br from-violet-100 to-purple-200 border border-white shadow-sm flex items-center justify-center">
-                        <span className="text-violet-700 font-bold text-xs uppercase">
+                      <div className="theme-avatar h-8 w-8 rounded-full flex items-center justify-center">
+                        <span className="font-bold text-xs uppercase">
                           {msg?.sender?.username?.charAt(0)}
                         </span>
                       </div>
@@ -202,15 +203,15 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                   )}
 
                   <div
-                    className={`flex items-end gap-2 max-w-[75%] ${
+                    className={`flex min-w-0 items-end gap-2 max-w-[calc(100%-40px)] sm:max-w-[75%] ${
                       isCurrentUser ? "flex-row-reverse" : "flex-row"
                     }`}
                   >
                     <div
-                      className={`relative px-4 py-2 shadow-sm transition-all ${
+                      className={`relative min-w-0 max-w-full px-4 py-2 shadow-sm transition-all ${
                         isCurrentUser
-                          ? "bg-violet-600 text-white rounded-2xl rounded-tr-sm"
-                          : "bg-white text-gray-800 border border-gray-100 rounded-2xl rounded-tl-sm"
+                          ? "chat-bubble chat-bubble-sent bg-violet-600 text-white rounded-2xl rounded-tr-sm"
+                          : "chat-bubble chat-bubble-received bg-white text-gray-800 border border-gray-100 rounded-2xl rounded-tl-sm"
                       }`}
                     >
                       {/* Username: Only show for others in group chats */}
@@ -274,7 +275,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                                 if (msg._id) messageRefs.current[msg._id] = el;
                               }
                             }}
-                            className={`text-sm leading-relaxed whitespace-pre-wrap ${
+                            className={`min-w-0 max-w-full break-words text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] ${
                               isCurrentUser ? "text-white" : "text-gray-800"
                             }`}
                           >
@@ -326,9 +327,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                               size="sm"
                               variant="ghost"
                               className="h-6 px-2 text-[10px] text-white hover:bg-white/15"
-                              onClick={() =>
-                                retryMessageHandler(msg.clientTempId)
-                              }
+                              onClick={() => handleRetryMessage(msg.clientTempId)}
                             >
                               <RefreshCw className="mr-1 h-3 w-3" /> Retry
                             </Button>
@@ -347,26 +346,26 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
+                              className="message-action-trigger h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full hover:bg-gray-200/50"
                             >
                               <MoreVertical className="h-3.5 w-3.5 text-gray-500" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
+                            className="message-action-menu w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
                           >
                             <DropdownMenuItem
                               onClick={() => handleEditClick(msg)}
-                              className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-gray-50"
+                              className="message-action-item message-action-edit cursor-pointer text-xs rounded-lg py-2 px-3"
                             >
                               <span className="flex items-center">
                                 <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
                               </span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => handleDelete(msg._id)}
-                              className="cursor-pointer text-xs rounded-lg py-2 px-3 hover:bg-red-50 text-red-600"
+                              onClick={() => openDeleteMessageModal(msg)}
+                              className="message-action-item message-action-delete cursor-pointer text-xs rounded-lg py-2 px-3"
                             >
                               <span className="flex items-center">
                                 <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
@@ -386,7 +385,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
       {/* Improved Typing Indicator */}
       {isTyping && (
         <div className="flex items-center gap-2 mt-4 ml-10 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="bg-white border border-gray-100 shadow-sm rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-3">
+          <div className="typing-indicator bg-white border border-gray-100 shadow-sm rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-3">
             <span className="text-xs font-medium text-gray-500">
               {typingUsers?.length > 2
                 ? "Several people are typing"

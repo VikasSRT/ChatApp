@@ -11,13 +11,17 @@ const GlobalModals = () => {
   const {
     deleteConfirmModal,
     closeDeleteModal,
+    messageDeleteConfirmModal,
+    closeDeleteMessageModal,
     editGroupModal,
     setEditModalName,
     closeEditModal,
   } = useUIStore();
-  const { deleteChatHandler, editGroupNameHandler } = useChatStore();
+  const { deleteChatHandler, deleteMessageHandler, editGroupNameHandler } =
+    useChatStore();
 
   const [deletingChatId, setDeletingChatId] = useState(null);
+  const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [editingGroupId, setEditingGroupId] = useState(null);
   const groupName = editGroupModal.newName || "";
   const trimmedGroupName = groupName.trim();
@@ -42,6 +46,18 @@ const GlobalModals = () => {
     }
   };
 
+  const handleConfirmDeleteMessage = async () => {
+    try {
+      setDeletingMessageId(messageDeleteConfirmModal.messageId);
+      await deleteMessageHandler(messageDeleteConfirmModal.messageId);
+      closeDeleteMessageModal();
+    } catch (error) {
+      console.error("Failed to delete message:", error);
+    } finally {
+      setDeletingMessageId(null);
+    }
+  };
+
   const handleConfirmEditGroupName = async () => {
     if (groupNameError) return;
 
@@ -60,6 +76,10 @@ const GlobalModals = () => {
     closeDeleteModal();
   };
 
+  const handleCloseDeleteMessage = () => {
+    closeDeleteMessageModal();
+  };
+
   const handleCloseEdit = () => {
     closeEditModal();
   };
@@ -73,33 +93,33 @@ const GlobalModals = () => {
       {/* Delete Confirmation Modal */}
       {deleteConfirmModal.isOpen && (
         <div
-          className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50"
+          className="app-modal-backdrop fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50"
           onClick={handleCloseDelete}
         >
           <div
-            className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
+            className="app-dialog delete-dialog w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Keep the delete icon, title, and close action on one line. */}
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="app-dialog__header mb-4 flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100">
-                  <Trash2 size={24} className="text-red-600" />
+                <div className="delete-dialog__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100">
+                  <Trash2 size={22} className="text-red-600" />
                 </div>
-                <h2 className="whitespace-nowrap text-xl font-bold text-gray-900 md:text-2xl">
+                <h2 className="delete-dialog__title whitespace-nowrap text-xl font-bold text-gray-900 md:text-2xl">
                   Delete Chat?
                 </h2>
               </div>
               <button
                 onClick={handleCloseDelete}
-                className="shrink-0 rounded-lg p-1 transition-colors hover:bg-gray-100"
+                className="delete-dialog__close shrink-0 rounded-lg p-1 transition-colors hover:bg-gray-100"
               >
                 <X size={20} className="text-gray-500" />
               </button>
             </div>
 
             {/* Content */}
-            <p className="text-gray-600 mb-8 leading-relaxed">
+            <p className="delete-dialog__copy text-gray-600 mb-8 leading-relaxed">
               Are you sure you want to delete{" "}
               <span className="font-semibold text-gray-900">
                 "{deleteConfirmModal.chatName}"
@@ -115,14 +135,14 @@ const GlobalModals = () => {
             <div className="flex gap-3 justify-end">
               <button
                 onClick={handleCloseDelete}
-                className="px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
+                className="delete-dialog__cancel px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmDelete}
                 disabled={deletingChatId === deleteConfirmModal.chatId}
-                className="px-6 py-2.5 text-white bg-red-600 hover:bg-red-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="delete-dialog__confirm px-6 py-2.5 text-white bg-red-600 hover:bg-red-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {deletingChatId === deleteConfirmModal.chatId && (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -134,25 +154,91 @@ const GlobalModals = () => {
         </div>
       )}
 
+      {messageDeleteConfirmModal.isOpen && (
+        <div
+          className="app-modal-backdrop fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50 p-4"
+          onClick={handleCloseDeleteMessage}
+        >
+          <div
+            className="app-dialog delete-dialog w-full max-w-md p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="app-dialog__header mb-4 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="delete-dialog__icon flex h-12 w-12 shrink-0 items-center justify-center">
+                  <Trash2 size={22} />
+                </div>
+                <h2 className="delete-dialog__title text-xl font-bold">
+                  Delete message?
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseDeleteMessage}
+                className="delete-dialog__close shrink-0 rounded-lg p-1 transition-colors"
+                aria-label="Close confirmation"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="delete-dialog__copy mb-8 leading-relaxed">
+              Are you sure you want to delete this message?
+              {messageDeleteConfirmModal.messageContent && (
+                <span className="mt-2 block max-h-20 overflow-hidden text-sm">
+                  “{messageDeleteConfirmModal.messageContent}”
+                </span>
+              )}
+              <span className="mt-2 block text-sm">
+                This action cannot be undone.
+              </span>
+            </p>
+
+            <div className="app-dialog__footer flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCloseDeleteMessage}
+                className="delete-dialog__cancel"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteMessage}
+                disabled={
+                  deletingMessageId === messageDeleteConfirmModal.messageId
+                }
+                className="delete-dialog__confirm flex items-center gap-2"
+              >
+                {deletingMessageId === messageDeleteConfirmModal.messageId && (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                )}
+                Delete message
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Edit Group Name Modal */}
       {editGroupModal.isOpen && (
         <div
-          className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50"
+          className="app-modal-backdrop fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50"
           onClick={handleCloseEdit}
         >
           <div
-            className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
+            className="app-dialog w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-2xl transition-all transform md:max-w-lg md:p-10"
             onClick={(e) => e.stopPropagation()}
           >
             {/* The icon column spans both lines of the heading and description. */}
-            <div className="mb-6 flex items-center gap-3">
+            <div className="app-dialog__header mb-6 flex items-center gap-3">
               <div className="flex h-14 w-10 shrink-0 items-center justify-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
                   <Edit2 size={20} className="text-blue-600" />
                 </div>
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="whitespace-nowrap text-lg font-bold text-gray-900 sm:text-xl md:text-2xl">
+                <h2 className="app-dialog__title whitespace-nowrap text-lg font-bold text-gray-900 sm:text-xl md:text-2xl">
                   Edit Group Name
                 </h2>
                 <p className="text-sm text-gray-600">
@@ -161,7 +247,7 @@ const GlobalModals = () => {
               </div>
               <button
                 onClick={handleCloseEdit}
-                className="shrink-0 self-start rounded-lg p-1 transition-colors hover:bg-gray-100"
+                className="app-dialog__close shrink-0 self-start rounded-lg p-1 transition-colors hover:bg-gray-100"
               >
                 <X size={20} className="text-gray-500" />
               </button>
@@ -175,7 +261,7 @@ const GlobalModals = () => {
               maxLength={MAX_GROUP_NAME_LENGTH}
               aria-invalid={Boolean(groupNameError)}
               aria-describedby="edit-group-name-validation"
-              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+              className={`app-dialog__field w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                 groupNameError ? "border-red-500" : "border-gray-300"
               }`}
             />
@@ -201,10 +287,10 @@ const GlobalModals = () => {
             </div>
 
             {/* Buttons */}
-            <div className="flex gap-3 justify-end">
+            <div className="app-dialog__footer flex gap-3 justify-end">
               <button
                 onClick={handleCloseEdit}
-                className="px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
+                className="app-dialog__secondary-action px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
               >
                 Cancel
               </button>
@@ -214,7 +300,7 @@ const GlobalModals = () => {
                   editingGroupId === editGroupModal.chatId ||
                   Boolean(groupNameError)
                 }
-                className="px-6 py-2.5 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="app-dialog__primary-action px-6 py-2.5 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {editingGroupId === editGroupModal.chatId ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

@@ -75,30 +75,19 @@ export function RegistrationForm() {
   }
 
   return (
-    <div className="min-h-[600px] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md border border-neutral-200 shadow-xl overflow-hidden relative">
-        {/* Decorative background elements */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-30" />
-        <div className="absolute -top-20 -right-20 w-40 h-40 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-400/10 rounded-full blur-3xl" />
-
+    <div className="auth-screen min-h-[600px] flex items-center justify-center p-4">
+      <Card className="auth-panel w-full max-w-md">
         <div className="relative z-10">
-          <div className="bg-gradient-to-r from-primary/90 to-primary p-6 text-center">
-            {/* Header Badge */}
-            <div className="inline-block px-4 py-2 rounded-xl bg-white flex-shrink-0 mx-auto mb-3">
-              <span className="text-black text-xl font-bold tracking-tight">
-                Register
-              </span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-black">
+          <div className="auth-heading">
+            <h1 className="text-2xl md:text-3xl font-bold text-white">
               Create Account
             </h1>
-            <p className="text-stone-600 mt-1">
+            <p className="text-muted-foreground mt-2">
               Join us and start your journey today
             </p>
           </div>
 
-          <div className="p-6 md:p-8">
+          <div className="auth-form-content">
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(onSubmit)}
@@ -277,7 +266,7 @@ export function RegistrationForm() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-6 text-base transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 mt-2"
+                  className="auth-submit w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-6 text-base transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 mt-2"
                 >
                   {loading ? (
                     <>
@@ -291,7 +280,7 @@ export function RegistrationForm() {
               </form>
             </Form>
 
-            <div className="mt-8 pt-6 border-t border-neutral-200 text-center">
+            <div className="auth-footer mt-8 pt-6 border-t border-neutral-200 text-center">
               <p className="text-sm text-neutral-600">
                 Already have an account?{" "}
                 <Link

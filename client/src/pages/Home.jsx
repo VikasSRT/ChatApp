@@ -46,10 +46,10 @@ const Home = () => {
 
   return (
     <TooltipProvider>
-      <div className="flex flex-col h-screen bg-background text-foreground">
+      <div className="app-shell flex h-dvh flex-col overflow-hidden bg-background text-foreground">
         <Navbar />
 
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
           <ConversationSidebar />
           <ChatArea />
         </div>

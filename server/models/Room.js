@@ -34,4 +34,6 @@ const roomSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+roomSchema.index({ members: 1, updatedAt: -1 });
+
 module.exports = mongoose.model("Room", roomSchema);

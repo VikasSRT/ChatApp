@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,6 +19,7 @@ const GroupCreationModal = () => {
     isUsersLoading,
     isUserLoadingError,
     searchHandler,
+    resetSearch,
     setSearchText,
     setUserSearchResults,
   } = useUserSearch();
@@ -75,15 +77,15 @@ const GroupCreationModal = () => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+      className="app-modal-backdrop fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
       onClick={handleCloseModal}
     >
       <div
-        className="bg-white rounded-xl w-full max-w-md shadow-2xl border border-gray-200 overflow-hidden animate-in fade-in slide-in-from-bottom duration-300"
+        className="app-dialog app-dialog--group bg-white rounded-xl w-full max-w-md shadow-2xl border border-gray-200 overflow-hidden animate-in fade-in slide-in-from-bottom duration-300"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+        <div className="app-dialog__header p-5 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -99,7 +101,7 @@ const GroupCreationModal = () => {
                 d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20v-2a3 3 0 015.356-1.857M7 20h10m0-2a3.003 3.003 0 00-5.356-1.857M5 9v-2m5.77 1.43l-3.374-3.375M13.89 17.51a3.001 3.001 0 005.11 0M12 18a6 6 0 00-6-6h-2a2 2 0 00-2 2v2a2 2 0 002 2h2a6 6 0 006-6m0 0a6 6 0 006-6h2a2 2 0 002-2v-2a2 2 0 00-2-2h-2a6 6 0 00-6 6"
               />
             </svg>
-            <h2 className="font-extrabold text-xl text-gray-800">
+            <h2 className="app-dialog__title font-extrabold text-xl text-gray-800">
               Create New Group
             </h2>
           </div>
@@ -114,7 +116,7 @@ const GroupCreationModal = () => {
               setGroupName("");
               setGroupCreateError("");
             }}
-            className="hover:bg-gray-100 rounded-full"
+            className="app-dialog__close hover:bg-gray-100 rounded-full"
           >
             <span className="text-gray-500 hover:text-gray-900 text-xl font-light">
               ×
@@ -132,7 +134,7 @@ const GroupCreationModal = () => {
             }}
             maxLength={MAX_GROUP_NAME_LENGTH}
             aria-invalid={Boolean(groupNameError)}
-            className="w-full py-2 px-3 border border-gray-300 rounded-lg text-lg font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
+            className="app-dialog__field w-full py-2 px-3 border border-gray-300 rounded-lg text-lg font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
             autoFocus
           />
           <div className="mt-1 flex justify-between gap-3 text-xs">
@@ -167,12 +169,23 @@ const GroupCreationModal = () => {
               placeholder="Search members to add..."
               value={searchText}
               onChange={(e) => searchHandler(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
+              className="app-dialog__field w-full pl-10 pr-16 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
             />
             {isUsersLoading && searchText && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="absolute right-10 top-1/2 -translate-y-1/2">
                 <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
               </div>
+            )}
+            {searchText && (
+              <button
+                type="button"
+                className="clear-search-button absolute right-2 top-1/2 -translate-y-1/2"
+                onClick={resetSearch}
+                aria-label="Clear member search"
+                title="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
           </div>
           {/* Selected Users Preview */}
@@ -273,7 +286,7 @@ const GroupCreationModal = () => {
                             src={user.avatar || `/avatars/${user._id}.png`}
                             alt={user.username}
                           />
-                          <AvatarFallback className="bg-indigo-100 text-indigo-600 font-bold">
+                          <AvatarFallback className="font-bold">
                             {user.username?.charAt(0) ||
                               user.name?.charAt(0) ||
                               "U"}
@@ -314,7 +327,7 @@ const GroupCreationModal = () => {
           </p>
         )}
         {/* Footer Buttons */}
-        <div className="p-4 border-t border-gray-100 flex justify-end space-x-3 bg-gray-50">
+        <div className="app-dialog__footer p-4 border-t border-gray-100 flex justify-end space-x-3 bg-gray-50">
           <Button
             variant="outline"
             onClick={() => {
@@ -326,7 +339,7 @@ const GroupCreationModal = () => {
               setGroupCreateError("");
             }}
             disabled={groupCreating}
-            className="px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 border border-gray-300 hover:bg-gray-200 transition-colors cursor-pointer"
+            className="app-dialog__secondary-action px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 border border-gray-300 hover:bg-gray-200 transition-colors cursor-pointer"
           >
             Cancel
           </Button>
@@ -337,7 +350,7 @@ const GroupCreationModal = () => {
               selectedUsers.length < 2 ||
               groupCreating
             }
-            className="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:bg-indigo-300 cursor-pointer"
+            className="app-dialog__primary-action px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:bg-indigo-300 cursor-pointer"
           >
             {groupCreating ? (
               <>

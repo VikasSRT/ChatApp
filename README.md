@@ -72,7 +72,7 @@ Baatein is a full-stack real-time chat application built with React, Express, Mo
    npm run dev
    ```
 
-The default backend port is `5000`, and Vite normally serves the frontend on `http://localhost:5173`.
+The configured backend port is `3000`, and Vite serves the frontend on `http://127.0.0.1:4000` in this workspace. Override `PORT` or `FRONTEND_URL` for another environment.
 
 ## Environment Variables
 
@@ -128,6 +128,40 @@ cd ../client && npm run lint && npm run build
 - `/api/users` - Search for users
 
 Authenticated REST endpoints require a bearer JWT. Socket.IO connections also require a valid token.
+
+## Implementation Notes
+
+- The React client uses lazy-loaded routes, Zustand for chat/UI state, and Socket.IO for presence and live message updates.
+- REST requests are used for initial history and mutations; socket events reconcile already-confirmed messages and chat previews.
+- Messages are paginated in 50-item pages. MongoDB indexes support room membership, chat ordering, and cursor pagination.
+- The chat shell uses dynamic viewport units and an independently scrolling conversation list, message timeline, and composer.
+- Shared UI behavior is kept in named handlers and small hooks/stores. Components stay explicit and readable instead of introducing abstractions for one-off interactions.
+- Mobile layout includes a collapsed conversation sidebar, a backdrop, touch-visible row actions, constrained message bubbles, and responsive dialogs.
+- Message and document overflow is constrained, and long or unbroken message text wraps inside bubbles instead of creating horizontal page scrolling.
+- Shared avatar fallbacks use the cobalt-blue theme across conversations, search, headers, and member lists.
+- Delete confirmations and message/conversation actions use consistent destructive, edit, and confirmation styling.
+
+## Development and Optimization Checks
+
+Before delivery, run the client build and lint checks, plus the server test suite:
+
+```sh
+cd client && npm run build && npm run lint
+cd ../server && npm test
+```
+
+For browser validation, check at least:
+
+- 320 px mobile width: sidebar opens/closes, composer stays usable, and dialogs remain inside the viewport.
+- 768 px tablet width: desktop sidebar activates and chat content has enough width.
+- 1280 px and wider desktop widths: conversation timestamps/actions align and message history scrolls independently.
+
+Production optimization guidance:
+
+- Set `NODE_ENV=production`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_URL` for the deployed environment.
+- Serve the Vite build through a static host or reverse proxy with compression and long-lived cache headers for hashed assets.
+- Use MongoDB indexes in production and monitor message pagination plus room lookup latency.
+- Keep Socket.IO and REST on the same authenticated origin/configuration to avoid unnecessary CORS and reconnect work.
 
 ## Current Limitations
 

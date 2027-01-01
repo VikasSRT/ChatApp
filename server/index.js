@@ -21,9 +21,15 @@ const server = createServer(app);
 
 // CORS configuration
 
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:4000",
+  "http://127.0.0.1:4000",
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: [process.env.FRONTEND_URL, "http://localhost:4000"],
+    origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -32,7 +38,8 @@ app.use(
 
 const io = new Server(server, {
   cors: {
-    origin: process.env.FRONTEND_URL,
+    origin: allowedOrigins,
+    credentials: true,
   },
 });
 app.set("io", io);
@@ -73,7 +80,7 @@ const authenticateSocket = async (socket, next) => {
 
 io.use(authenticateSocket);
 
-let onlineUsers = []; // Yahan hum sab online users ko store karenge
+let onlineUsers = [];
 
 const addUser = (userData, socketId) => {
   if (!onlineUsers.some((user) => user.socketId === socketId)) {

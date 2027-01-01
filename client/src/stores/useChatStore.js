@@ -409,7 +409,7 @@ const useChatStore = create((set, get) => {
     socket,
 
     // Loading states
-    isChatsLoading: false,
+    isChatsLoading: true,
     isChatLoadingError: null,
     loadingMessages: false,
     messagesLoadingError: null,
