@@ -12,7 +12,7 @@ const validateGroupName = (name) => {
   }
 
   const trimmedName = name.trim();
-  if (trimmedName.length < 3 || name.length > 50) {
+  if (trimmedName.length < 3 || trimmedName.length > 50) {
     return { error: "Group name must be between 3 and 50 characters" };
   }
 
@@ -42,6 +42,9 @@ const validateRegistration = ({
   }
   if (!emailPattern.test(normalizedEmail)) {
     return { error: "Invalid email address" };
+  }
+  if (password.length > 128) {
+    return { error: "Password must be 128 characters or fewer" };
   }
   if (!passwordPattern.test(password)) {
     return {

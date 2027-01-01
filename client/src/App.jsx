@@ -20,8 +20,7 @@ const PageLoading = () => (
   </div>
 );
 
-const App = () => {
-  const router = createBrowserRouter([
+const router = createBrowserRouter([
     {
       path: "/",
       element: (
@@ -54,6 +53,7 @@ const App = () => {
     },
   ]);
 
+const App = () => {
   return (
     <div className="">
       <RouterProvider router={router} />

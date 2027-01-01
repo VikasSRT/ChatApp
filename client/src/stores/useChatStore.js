@@ -503,20 +503,45 @@ const useChatStore = create((set, get) => {
       }
     },
 
+    resetChatState: () => {
+      get().cleanupSocket();
+      get().disconnectSocket();
+      set({
+        chats: [],
+        activeChatUser: null,
+        messages: [],
+        pendingMessagesByRoom: {},
+        isTyping: false,
+        typingUsers: [],
+        message: "",
+        onlineUsers: [],
+        isChatsLoading: false,
+        isChatLoadingError: null,
+        loadingMessages: false,
+        messagesLoadingError: null,
+        loadingOlderMessages: false,
+        hasMoreMessages: false,
+        nextMessageCursor: null,
+      });
+    },
+
     loadOlderMessages: async () => {
       const { activeChatUser, nextMessageCursor, loadingOlderMessages } = get();
       if (!activeChatUser?.id || !nextMessageCursor || loadingOlderMessages)
         return;
 
+      const requestedRoomId = activeChatUser.id;
       set({ loadingOlderMessages: true });
       try {
-        const response = await fetchMessages(activeChatUser.id, {
+        const response = await fetchMessages(requestedRoomId, {
           limit: 50,
           before: nextMessageCursor?.before,
           beforeId: nextMessageCursor?.beforeId,
         });
         const data = response.data;
         set((state) => {
+          if (state.activeChatUser?.id !== requestedRoomId) return state;
+
           const incomingIds = new Set(
             (data?.messages || []).map((message) => String(message._id)),
           );
@@ -536,7 +561,11 @@ const useChatStore = create((set, get) => {
         return data;
       } catch (error) {
         console.error("Failed to load older messages:", error);
-        set({ loadingOlderMessages: false });
+        set((state) =>
+          state.activeChatUser?.id === requestedRoomId
+            ? { loadingOlderMessages: false }
+            : state,
+        );
         throw error;
       }
     },

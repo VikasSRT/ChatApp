@@ -40,6 +40,7 @@ export const useUserSearch = () => {
   };
 
   const resetSearch = () => {
+    clearTimeout(debounceRef.current);
     setSearchText("");
     setUserSearchResults([]);
     setHasSearched(false);

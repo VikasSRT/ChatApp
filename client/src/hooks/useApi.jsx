@@ -30,7 +30,6 @@ export const useApi = (initialUrl = "", method = "GET") => {
         setLoading(false);
         return response;
       } catch (error) {
-        console.log("error", error);
         if (error.name === "AbortError") return;
         setLoading(false);
 

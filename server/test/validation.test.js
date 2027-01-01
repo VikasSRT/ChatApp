@@ -42,6 +42,15 @@ test("registration validates normalized identity, password strength, and confirm
     validateRegistration({
       username: "Avery",
       email: "avery@example.com",
+      password: "x".repeat(129),
+      confirmPassword: "x".repeat(129),
+    }).error,
+    /128 characters or fewer/,
+  );
+  assert.match(
+    validateRegistration({
+      username: "Avery",
+      email: "avery@example.com",
       password: "weak",
       confirmPassword: "weak",
     }).error,

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import useChatStore from "@/stores/useChatStore";
 const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
@@ -35,7 +36,10 @@ const AuthProvider = ({ children }) => {
   const tokenSetter = setToken;
 
   useEffect(() => {
-    const handleUnauthorized = () => setToken(null);
+    const handleUnauthorized = () => {
+      useChatStore.getState().resetChatState();
+      setToken(null);
+    };
     globalThis.addEventListener?.("auth:unauthorized", handleUnauthorized);
 
     return () => {
@@ -54,6 +58,7 @@ const AuthProvider = ({ children }) => {
       if (remainingMilliseconds <= 0) return undefined;
 
       const expiryTimer = globalThis.setTimeout(() => {
+        useChatStore.getState().resetChatState();
         setToken(null);
       }, remainingMilliseconds);
 

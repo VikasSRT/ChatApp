@@ -118,6 +118,9 @@ const deleteChat = async (req, res, next) => {
         emitRoomEvent(req, roomId, "chat-deleted", { roomId: String(roomId) });
         req.app.get("io")?.in(String(roomId)).socketsLeave(String(roomId));
       } else {
+        if (room.admins.length === 0) {
+          room.admins = [room.members[0]];
+        }
         await room.save();
         emitRoomEvent(req, roomId, "member-left", {
           roomId: String(roomId),
@@ -171,6 +174,12 @@ const editGroupName = async (req, res, next) => {
       return res
         .status(400)
         .json({ message: "Cannot edit name for direct messages" });
+    }
+
+    if (!isRoomMember(room.admins, currentUserId)) {
+      return res
+        .status(403)
+        .json({ message: "Only group admins can edit the group name" });
     }
 
     // Update the group name

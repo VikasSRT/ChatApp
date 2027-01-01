@@ -161,7 +161,7 @@ For browser validation, check at least:
 
 Production optimization guidance:
 
-- Set `NODE_ENV=production`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_URL` for the deployed environment.
+- Set `NODE_ENV=production`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, and `JWT_EXPIRES_IN` for the deployed environment. Use a strong randomly generated `JWT_SECRET` and never commit `.env` or database credentials.
 - Serve the Vite build through a static host or reverse proxy with compression and long-lived cache headers for hashed assets.
 - Use MongoDB indexes in production and monitor message pagination plus room lookup latency.
 - Keep Socket.IO and REST on the same authenticated origin/configuration to avoid unnecessary CORS and reconnect work.

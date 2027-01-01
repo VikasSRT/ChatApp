@@ -18,7 +18,7 @@ import UserSearchBar from "./navbar/UserSearchBar";
 export const Navbar = () => {
   const { tokenSetter, userData } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useUIStore();
-  const { startChatHandler } = useChatStore();
+  const { startChatHandler, resetChatState } = useChatStore();
 
   const handleStartChat = async (user) => {
     try {
@@ -29,6 +29,7 @@ export const Navbar = () => {
   };
 
   const handleLogout = () => {
+    resetChatState();
     tokenSetter(null);
   };
 

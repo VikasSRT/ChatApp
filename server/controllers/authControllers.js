@@ -69,6 +69,12 @@ const loginUser = async (req, res) => {
       return res.status(400).json({ message: "Please fill in all fields" });
     }
 
+    if (password.length > 128) {
+      return res
+        .status(400)
+        .json({ message: "Password must be 128 characters or fewer" });
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
 
     const user = await userModel.findOne({ email: normalizedEmail });
