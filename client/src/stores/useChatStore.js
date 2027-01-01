@@ -171,17 +171,29 @@ const useChatStore = create((set, get) => {
         const remainingPending = pending.filter(
           (item) => !confirmedTempIds.has(item.clientTempId),
         );
-        const messages = [
-          ...loadedMessages,
-          ...remainingPending.filter(
-            (pendingMessage) =>
-              !loadedMessages.some(
-                (loaded) =>
-                  loaded._id === pendingMessage._id ||
-                  loaded.clientTempId === pendingMessage.clientTempId,
-              ),
-          ),
-        ];
+        const reconciled = new Map();
+        for (const existingMessage of state.messages) {
+          reconciled.set(existingMessage._id || existingMessage.clientTempId, {
+            ...existingMessage,
+          });
+        }
+        for (const loadedMessage of loadedMessages) {
+          reconciled.set(loadedMessage._id || loadedMessage.clientTempId, {
+            ...loadedMessage,
+            status: "sent",
+          });
+        }
+        for (const pendingMessage of remainingPending) {
+          const key = pendingMessage._id || pendingMessage.clientTempId;
+          if (!reconciled.has(key)) {
+            reconciled.set(key, pendingMessage);
+          }
+        }
+        const messages = [...reconciled.values()].sort((first, second) => {
+          const firstTime = new Date(first.createdAt).getTime();
+          const secondTime = new Date(second.createdAt).getTime();
+          return firstTime - secondTime;
+        });
         const pendingMessagesByRoom = { ...state.pendingMessagesByRoom };
         if (remainingPending.length) {
           pendingMessagesByRoom[roomId] = remainingPending;
@@ -470,7 +482,10 @@ const useChatStore = create((set, get) => {
             isTyping: false,
             loadingOlderMessages: false,
             hasMoreMessages: Boolean(data?.hasMore),
-            nextMessageCursor: data?.nextCursor || null,
+            nextMessageCursor:
+              data?.nextCursor && typeof data.nextCursor === "object"
+                ? data.nextCursor
+                : null,
           };
         });
 
@@ -497,7 +512,8 @@ const useChatStore = create((set, get) => {
       try {
         const response = await fetchMessages(activeChatUser.id, {
           limit: 50,
-          before: nextMessageCursor,
+          before: nextMessageCursor?.before,
+          beforeId: nextMessageCursor?.beforeId,
         });
         const data = response.data;
         set((state) => {
@@ -511,9 +527,13 @@ const useChatStore = create((set, get) => {
             messages: [...(data?.messages || []), ...existingMessages],
             loadingOlderMessages: false,
             hasMoreMessages: Boolean(data?.hasMore),
-            nextMessageCursor: data?.nextCursor || null,
+            nextMessageCursor:
+              data?.nextCursor && typeof data.nextCursor === "object"
+                ? data.nextCursor
+                : null,
           };
         });
+        return data;
       } catch (error) {
         console.error("Failed to load older messages:", error);
         set({ loadingOlderMessages: false });

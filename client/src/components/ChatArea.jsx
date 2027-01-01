@@ -102,7 +102,7 @@ const ChatArea = () => {
       )}
 
       {/* Message Input Area */}
-      {activeChatUser?.id && <MessageInput messagesEndRef={messagesEndRef} />}
+      {activeChatUser?.id && <MessageInput />}
     </main>
   );
 };

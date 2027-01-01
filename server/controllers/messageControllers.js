@@ -1,5 +1,6 @@
 // controllers/chatControllers.js (add this function)
 
+const mongoose = require("mongoose");
 const Message = require("../models/Message");
 const Room = require("../models/Room");
 const {
@@ -169,17 +170,29 @@ const getMessages = async (req, res) => {
 
     // 2. Fetch the newest page at or before the cursor, then return oldest-first
     const query = { room: roomId };
-    if (pagination.value.before) {
+    if (pagination.value.before && pagination.value.beforeId) {
+      query.$or = [
+        { createdAt: { $lt: pagination.value.before } },
+        {
+          createdAt: pagination.value.before,
+          _id: { $lt: new mongoose.Types.ObjectId(pagination.value.beforeId) },
+        },
+      ];
+    } else if (pagination.value.before) {
       query.createdAt = { $lt: pagination.value.before };
     }
     const messages = await Message.find(query)
       .sort({ createdAt: -1, _id: -1 })
-      .limit(pagination.value.limit)
+      .limit(pagination.value.limit + 1)
       .populate({
         path: "sender",
         select: "username avatarUrl",
       });
 
+    const hasMore = messages.length > pagination.value.limit;
+    if (hasMore) {
+      messages.pop();
+    }
     messages.reverse();
 
     // 3. Format messages for frontend
@@ -200,8 +213,13 @@ const getMessages = async (req, res) => {
       messages: formattedMessages,
       roomId: roomId,
       chatType: room.type,
-      hasMore: formattedMessages.length === pagination.value.limit,
-      nextCursor: oldestMessage?.createdAt || null,
+      hasMore,
+      nextCursor: oldestMessage
+        ? {
+            before: oldestMessage.createdAt,
+            beforeId: String(oldestMessage._id),
+          }
+        : null,
     });
   } catch (error) {
     console.error("Message fetch error:", error);

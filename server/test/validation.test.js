@@ -83,7 +83,11 @@ test("message content is trimmed and capped at the supported size", () => {
 });
 
 test("pagination defaults safely and rejects invalid cursors or limits", () => {
-  assert.deepEqual(normalizePagination().value, { limit: 50, before: null });
+  assert.deepEqual(normalizePagination().value, {
+    limit: 50,
+    before: null,
+    beforeId: null,
+  });
   assert.equal(
     normalizePagination({ limit: 51 }).error,
     "Limit must be between 1 and 50",
@@ -96,7 +100,24 @@ test("pagination defaults safely and rejects invalid cursors or limits", () => {
   const valid = normalizePagination({
     limit: 25,
     before: "2026-12-31T12:00:00.000Z",
+    beforeId: "507f1f77bcf86cd799439011",
   });
   assert.equal(valid.value.limit, 25);
   assert.equal(valid.value.before.toISOString(), "2026-12-31T12:00:00.000Z");
+  assert.equal(valid.value.beforeId, "507f1f77bcf86cd799439011");
+
+  assert.equal(
+    normalizePagination({
+      limit: 25,
+      before: "2026-12-31T12:00:00.000Z",
+    }).value.before.toISOString(),
+    "2026-12-31T12:00:00.000Z",
+  );
+  assert.equal(
+    normalizePagination({
+      limit: 25,
+      beforeId: "507f1f77bcf86cd799439011",
+    }).error,
+    "Pagination cursor is incomplete",
+  );
 });

@@ -14,14 +14,13 @@ import { Button } from "../ui/button";
 
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
 
-const MessageInput = ({ messagesEndRef }) => {
+const MessageInput = () => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const emojiRef = useRef(null);
   const messageInputRef = useRef(null);
   const { userData } = useAuth();
 
-  const { messages, isTyping, message, setMessage, sendMessageHandler } =
-    useChatStore();
+  const { message, setMessage, sendMessageHandler } = useChatStore();
 
   useLayoutEffect(() => {
     const textarea = messageInputRef.current;
@@ -51,11 +50,6 @@ const MessageInput = ({ messagesEndRef }) => {
   const handleToggleEmojiPicker = () => {
     setShowEmojiPicker((isOpen) => !isOpen);
   };
-
-  // Scroll to bottom whenever messages change or someone starts typing
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isTyping, messagesEndRef]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

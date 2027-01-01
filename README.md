@@ -123,7 +123,7 @@ cd ../client && npm run lint && npm run build
 - `/api/chats` - List and manage conversations
 - `/api/rooms/direct` - Create or fetch a direct conversation
 - `/api/rooms/group` - Create a group conversation
-- `/api/messages/:roomId` - Fetch paginated room messages
+- `/api/messages/:roomId` - Fetch paginated room messages; supports `limit`, `before`, and `beforeId` query parameters
 - `/api/messages` - Send a text message
 - `/api/users` - Search for users
 
@@ -133,7 +133,9 @@ Authenticated REST endpoints require a bearer JWT. Socket.IO connections also re
 
 - The React client uses lazy-loaded routes, Zustand for chat/UI state, and Socket.IO for presence and live message updates.
 - REST requests are used for initial history and mutations; socket events reconcile already-confirmed messages and chat previews.
-- Messages are paginated in 50-item pages. MongoDB indexes support room membership, chat ordering, and cursor pagination.
+- Messages are paginated in 50-item pages. Opening a chat loads the newest page and scrolls directly to the bottom; scrolling near the top loads older pages through a compound `before`/`beforeId` cursor and preserves the timeline position.
+- Pagination returns an object cursor containing the oldest page message's `before` timestamp and `beforeId` ID; the server fetches `limit + 1` records to accurately calculate `hasMore`.
+- MongoDB indexes support room membership, chat ordering, compound cursor pagination, and duplicate timestamp safety.
 - The chat shell uses dynamic viewport units and an independently scrolling conversation list, message timeline, and composer.
 - Shared UI behavior is kept in named handlers and small hooks/stores. Components stay explicit and readable instead of introducing abstractions for one-off interactions.
 - Mobile layout includes a collapsed conversation sidebar, a backdrop, touch-visible row actions, constrained message bubbles, and responsive dialogs.

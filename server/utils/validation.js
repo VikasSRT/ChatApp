@@ -85,7 +85,7 @@ const validateMessageContent = (content) => {
   return { value: content.trim() };
 };
 
-const normalizePagination = ({ limit, before } = {}) => {
+const normalizePagination = ({ limit, before, beforeId } = {}) => {
   const parsedLimit = limit === undefined ? 50 : Number(limit);
   if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 50) {
     return { error: "Limit must be between 1 and 50" };
@@ -100,7 +100,21 @@ const normalizePagination = ({ limit, before } = {}) => {
     cursor = date;
   }
 
-  return { value: { limit: parsedLimit, before: cursor } };
+  let cursorId = null;
+  if (beforeId !== undefined) {
+    if (!/^[a-f\d]{24}$/i.test(beforeId)) {
+      return { error: "Invalid pagination cursor ID" };
+    }
+    cursorId = beforeId;
+  }
+
+  if (!cursor && cursorId) {
+    return { error: "Pagination cursor is incomplete" };
+  }
+
+  return {
+    value: { limit: parsedLimit, before: cursor, beforeId: cursorId },
+  };
 };
 
 module.exports = {

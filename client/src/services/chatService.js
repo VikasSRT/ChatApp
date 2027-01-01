@@ -6,9 +6,16 @@ export const fetchChats = async () => {
   return response;
 };
 
-export const fetchMessages = async (roomId, { limit = 50, before } = {}) => {
+export const fetchMessages = async (
+  roomId,
+  { limit = 50, before, beforeId } = {},
+) => {
   const response = await axiosInstance.get(`/messages/${roomId}`, {
-    params: { limit, ...(before ? { before } : {}) },
+    params: {
+      limit,
+      ...(before ? { before } : {}),
+      ...(beforeId ? { beforeId } : {}),
+    },
   });
   return response;
 };

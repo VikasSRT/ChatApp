@@ -12,7 +12,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -35,6 +41,7 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
     hasMoreMessages,
     loadingOlderMessages,
     loadOlderMessages,
+    activeChatUser,
   } = useChatStore();
   const { openDeleteMessageModal } = useUIStore();
 
@@ -42,6 +49,9 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editText, setEditText] = useState("");
   const messageRefs = useRef({});
+  const timelineRef = useRef(null);
+  const topSentinelRef = useRef(null);
+  const nearBottomRef = useRef(true);
 
   // Function to start editing
   const handleEditClick = (msg) => {
@@ -55,12 +65,72 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
     setEditText("");
   };
 
-  const handleLoadOlderMessages = () => {
-    loadOlderMessages();
-  };
+  const handleLoadOlderMessages = useCallback(async () => {
+    if (!hasMoreMessages || loadingOlderMessages) return;
+
+    const timeline = timelineRef.current;
+    const previousScrollHeight = timeline?.scrollHeight || 0;
+
+    try {
+      await loadOlderMessages();
+    } catch {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      if (!timeline) return;
+      const heightAdded = timeline.scrollHeight - previousScrollHeight;
+      timeline.scrollTop += heightAdded;
+    });
+  }, [hasMoreMessages, loadingOlderMessages, loadOlderMessages]);
 
   const handleRetryMessage = (clientTempId) => {
     retryMessageHandler(clientTempId);
+  };
+
+  useLayoutEffect(() => {
+    if (!activeChatUser?.id || loadingMessages) return;
+
+    const timeline = timelineRef.current;
+    if (timeline) {
+      timeline.scrollTop = timeline.scrollHeight;
+      nearBottomRef.current = true;
+    }
+  }, [activeChatUser?.id, loadingMessages]);
+
+  useLayoutEffect(() => {
+    if (!nearBottomRef.current || loadingOlderMessages) return;
+
+    const timeline = timelineRef.current;
+    if (timeline) {
+      timeline.scrollTop = timeline.scrollHeight;
+    }
+  }, [messages.length, isTyping, loadingOlderMessages]);
+
+  useEffect(() => {
+    const sentinel = topSentinelRef.current;
+    if (!sentinel || !hasMoreMessages) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          handleLoadOlderMessages();
+        }
+      },
+      { root: timelineRef.current, threshold: 0.1 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreMessages, loadingOlderMessages, handleLoadOlderMessages]);
+
+  const handleTimelineScroll = () => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+
+    const distanceFromBottom =
+      timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight;
+    nearBottomRef.current = distanceFromBottom < 120;
   };
 
   // Scroll to matched message
@@ -128,7 +198,11 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
   };
 
   return (
-    <div className="message-timeline flex-1 overflow-y-auto p-4 bg-amber-50/60 custom-scrollbar">
+    <div
+      ref={timelineRef}
+      onScroll={handleTimelineScroll}
+      className="message-timeline flex-1 overflow-y-auto p-4 bg-amber-50/60 custom-scrollbar"
+    >
       {loadingMessages ? (
         <div className="flex justify-center py-8">
           <div className="w-8 h-8 border-4 border-violet-600 border-t-transparent rounded-full animate-spin" />
@@ -143,6 +217,13 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
       ) : (
         <>
           {hasMoreMessages && (
+            <div
+              ref={topSentinelRef}
+              className="h-px w-full"
+              aria-hidden="true"
+            />
+          )}
+          {hasMoreMessages && (
             <div className="flex justify-center mb-3">
               <Button
                 type="button"
@@ -151,7 +232,9 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                 disabled={loadingOlderMessages}
                 onClick={handleLoadOlderMessages}
               >
-                {loadingOlderMessages ? "Loading..." : "Load older messages"}
+                {loadingOlderMessages
+                  ? "Loading older messages..."
+                  : "Load older messages"}
               </Button>
             </div>
           )}
