@@ -3,6 +3,8 @@ const jwt = require("jsonwebtoken");
 const userModel = require("../models/User");
 const { validateRegistration } = require("../utils/validation");
 
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+
 const registerUser = async (req, res) => {
   try {
     const validation = validateRegistration(req.body);
@@ -33,7 +35,7 @@ const registerUser = async (req, res) => {
       { userId: user._id, username: user.username },
       process.env.JWT_SECRET,
       {
-        expiresIn: "7d",
+        expiresIn: JWT_EXPIRES_IN,
       },
     );
 
@@ -84,7 +86,7 @@ const loginUser = async (req, res) => {
     const token = jwt.sign(
       { userId: user._id, username: user.username, email: user.email },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" },
+      { expiresIn: JWT_EXPIRES_IN },
     );
 
     return res.status(200).json({

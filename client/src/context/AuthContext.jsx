@@ -35,6 +35,35 @@ const AuthProvider = ({ children }) => {
   const tokenSetter = setToken;
 
   useEffect(() => {
+    const handleUnauthorized = () => setToken(null);
+    globalThis.addEventListener?.("auth:unauthorized", handleUnauthorized);
+
+    return () => {
+      globalThis.removeEventListener?.("auth:unauthorized", handleUnauthorized);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    try {
+      const decoded = jwtDecode(token);
+      if (!decoded.exp) return undefined;
+
+      const remainingMilliseconds = decoded.exp * 1000 - Date.now();
+      if (remainingMilliseconds <= 0) return undefined;
+
+      const expiryTimer = globalThis.setTimeout(() => {
+        setToken(null);
+      }, remainingMilliseconds);
+
+      return () => globalThis.clearTimeout(expiryTimer);
+    } catch {
+      return undefined;
+    }
+  }, [token]);
+
+  useEffect(() => {
     if (token) {
       axios.defaults.headers.common["Authorization"] = "Bearer " + token;
       localStorage.setItem("token", token);

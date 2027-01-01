@@ -11,6 +11,9 @@ export const connectWS = () => {
   socket.on("connect_error", (error) => {
     if (error?.data?.code === "AUTH_REQUIRED") {
       socket.disconnect();
+      globalThis.dispatchEvent?.(
+        new globalThis.CustomEvent("auth:unauthorized"),
+      );
     }
   });
 

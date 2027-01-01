@@ -78,9 +78,10 @@ The configured backend port is `3000`, and Vite serves the frontend on `http://1
 
 | Variable        | Location | Purpose                                             |
 | --------------- | -------- | --------------------------------------------------- |
-| `MONGODB_URI`   | Server   | MongoDB connection URI                              |
-| `JWT_SECRET`    | Server   | Private secret used to sign and verify JWT sessions |
-| `PORT`          | Server   | HTTP and Socket.IO server port                      |
+| `MONGODB_URI`     | Server   | MongoDB connection URI                              |
+| `JWT_SECRET`      | Server   | Private secret used to sign and verify JWT sessions |
+| `JWT_EXPIRES_IN`  | Server   | Optional JWT lifetime, default `7d`                 |
+| `PORT`            | Server   | HTTP and Socket.IO server port                      |
 | `FRONTEND_URL`  | Server   | Allowed browser frontend origin                     |
 | `VITE_BASE_URL` | Client   | Backend origin, without the `/api` suffix           |
 

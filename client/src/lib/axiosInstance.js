@@ -14,10 +14,16 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// axiosInstance.interceptors.response.use((response) => {
-//     if(response.data.statusCode === 200){
-
-//     }
-// })
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401) {
+      globalThis.dispatchEvent?.(
+        new globalThis.CustomEvent("auth:unauthorized"),
+      );
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default axiosInstance;
