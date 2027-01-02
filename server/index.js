@@ -13,6 +13,7 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 const connectDB = require("./config/connectDb");
 const Room = require("./models/Room");
+const Message = require("./models/Message");
 const User = require("./models/User");
 const authRoutes = require("./routes/auth");
 const chatRoutes = require("./routes/chat");
@@ -232,6 +233,58 @@ const handleStopTyping = async (socket, { roomId } = {}) => {
   }
 };
 
+const handleMarkRoomRead = async (socket, { roomId } = {}) => {
+  if (!mongoose.isValidObjectId(roomId)) return;
+
+  try {
+    const room = await Room.findOne({
+      _id: roomId,
+      members: socket.data.userId,
+    }).select("_id");
+
+    if (!room) return;
+    await socket.join(String(room._id));
+
+    const unreadFilter = {
+      room: room._id,
+      sender: { $ne: socket.data.userId },
+      "readBy.user": { $ne: socket.data.userId },
+    };
+    const batchSize = 500;
+    let afterId = null;
+    const readAt = new Date();
+    while (true) {
+      const batchFilter = {
+        ...unreadFilter,
+        ...(afterId ? { _id: { $gt: afterId } } : {}),
+      };
+      const unreadMessages = await Message.find(batchFilter)
+        .sort({ _id: 1 })
+        .limit(batchSize)
+        .select("_id")
+        .lean();
+
+      if (!unreadMessages.length) break;
+
+      const messageIds = unreadMessages.map((message) => message._id);
+      await Message.updateMany(
+        { ...unreadFilter, _id: { $in: messageIds } },
+        { $push: { readBy: { user: socket.data.userId, readAt } } },
+      );
+
+      io.to(String(room._id)).emit("messages-read", {
+        roomId: String(room._id),
+        userId: socket.data.userId,
+        messageIds: messageIds.map(String),
+        readAt,
+      });
+      afterId = unreadMessages[unreadMessages.length - 1]._id;
+    }
+  } catch (error) {
+    console.error("Mark-room-read event failed:", error.message);
+  }
+};
+
 const handleDisconnect = (socket) => {
   removeUser(socket.id);
   broadcastOnlineUsers();
@@ -246,6 +299,7 @@ const registerSocketHandlers = (socket) => {
   socket.on("addUser", handleAddUser.bind(null, socket));
   socket.on("typing", handleTyping.bind(null, socket));
   socket.on("stop-typing", handleStopTyping.bind(null, socket));
+  socket.on("markRoomRead", handleMarkRoomRead.bind(null, socket));
   socket.on("disconnect", handleDisconnect.bind(null, socket));
   joinUserRooms(socket);
 };

@@ -273,6 +273,35 @@ const useChatStore = create((set, get) => {
     });
   };
 
+  const handleMessagesRead = ({ roomId, userId, messageIds, readAt }) => {
+    const readMessageIds = new Set((messageIds || []).map(String));
+    if (!readMessageIds.size) return;
+
+    set((state) => ({
+      messages:
+        state.activeChatUser?.id === roomId
+          ? state.messages.map((message) => {
+              if (!readMessageIds.has(String(message._id))) return message;
+
+              const readBy = message.readBy || [];
+              if (
+                readBy.some(
+                  (receipt) =>
+                    String(receipt.user?._id || receipt.user) === userId,
+                )
+              ) {
+                return message;
+              }
+
+              return {
+                ...message,
+                readBy: [...readBy, { user: userId, readAt }],
+              };
+            })
+          : state.messages,
+    }));
+  };
+
   const handleMessageDeleted = (data) => {
     set((state) => {
       const isActiveRoom = state.activeChatUser?.id === data?.roomId;
@@ -432,6 +461,9 @@ const useChatStore = create((set, get) => {
     // Actions
     setActiveChatUser: (chatUser) => set({ activeChatUser: chatUser }),
     setMessage: (text) => set({ message: text }),
+    markRoomRead: (roomId) => {
+      if (roomId) get().socket.emit("markRoomRead", { roomId });
+    },
 
     getMessagesForUser: async (chatObj) => {
       if (!chatObj?.id) return;
@@ -808,6 +840,7 @@ const useChatStore = create((set, get) => {
       socket.on("getUsers", handleOnlineUsersUpdated);
       socket.on("chat-created", handleChatCreated);
       socket.on("message received", handleMessageReceived);
+      socket.on("messages-read", handleMessagesRead);
       socket.on("message-deleted", handleMessageDeleted);
       socket.on("message-updated", handleMessageUpdated);
       socket.on("user-typing", handleUserStartedTyping);
@@ -820,6 +853,7 @@ const useChatStore = create((set, get) => {
     cleanupSocket: () => {
       const { socket } = get();
       socket.off("message received", handleMessageReceived);
+      socket.off("messages-read", handleMessagesRead);
       socket.off("message-deleted", handleMessageDeleted);
       socket.off("message-updated", handleMessageUpdated);
       socket.off("chat-deleted", handleChatDeleted);

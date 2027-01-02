@@ -4,7 +4,9 @@ import { formatDateLabel, isSameDay } from "@/utils/dateUtils";
 import {
   AlertCircle,
   Check,
+  CheckCheck,
   Clock3,
+  Copy,
   MessageCircle,
   MoreVertical,
   Pencil,
@@ -42,16 +44,43 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
     loadingOlderMessages,
     loadOlderMessages,
     activeChatUser,
+    markRoomRead,
   } = useChatStore();
   const { openDeleteMessageModal } = useUIStore();
 
   // Local state for editing
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editText, setEditText] = useState("");
+  const [copyAnnouncement, setCopyAnnouncement] = useState("");
   const messageRefs = useRef({});
   const timelineRef = useRef(null);
   const topSentinelRef = useRef(null);
   const nearBottomRef = useRef(true);
+
+  useEffect(() => {
+    if (!activeChatUser?.id || loadingMessages) return;
+
+    const markVisibleRoomRead = () => {
+      if (document.visibilityState === "visible") {
+        markRoomRead(activeChatUser.id);
+      }
+    };
+
+    markVisibleRoomRead();
+    document.addEventListener("visibilitychange", markVisibleRoomRead);
+    return () =>
+      document.removeEventListener("visibilitychange", markVisibleRoomRead);
+  }, [activeChatUser?.id, loadingMessages, markRoomRead, messages.length]);
+
+  const handleCopyMessage = async (content) => {
+    try {
+      await navigator.clipboard.writeText(String(content ?? ""));
+      setCopyAnnouncement("Message copied");
+    } catch {
+      setCopyAnnouncement("Could not copy message");
+    }
+    window.setTimeout(() => setCopyAnnouncement(""), 1800);
+  };
 
   // Function to start editing
   const handleEditClick = (msg) => {
@@ -248,6 +277,11 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
               );
 
             const isCurrentUser = msg?.sender?._id === userData?.userId;
+            const readByCount = (msg.readBy || []).filter(
+              (receipt) =>
+                String(receipt.user?._id || receipt.user) !==
+                String(userData?.userId),
+            ).length;
             const isEditing = editingMessageId === msg._id;
             const isSequence =
               index > 0 &&
@@ -419,13 +453,21 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                           )}
                         </div>
                       )}
+                      {isCurrentUser && readByCount > 0 && (
+                        <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-violet-200">
+                          <CheckCheck className="h-3 w-3" aria-hidden="true" />
+                          <span>
+                            {activeChatUser?.isGroup
+                              ? `Read by ${readByCount}`
+                              : "Read"}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Options Menu (Three Dots) */}
-                    {isCurrentUser &&
-                      !isEditing &&
-                      msg.status !== "pending" &&
-                      msg.status !== "failed" && (
+                    {msg.status !== "pending" &&
+                      msg.status !== "failed" &&
+                      !isEditing && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -441,21 +483,34 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                             className="message-action-menu w-32 rounded-xl border border-gray-200 bg-white/95 backdrop-blur-sm shadow-lg p-1"
                           >
                             <DropdownMenuItem
-                              onClick={() => handleEditClick(msg)}
-                              className="message-action-item message-action-edit cursor-pointer text-xs rounded-lg py-2 px-3"
+                              onClick={() => handleCopyMessage(msg.content)}
+                              className="message-action-item cursor-pointer text-xs rounded-lg py-2 px-3"
                             >
                               <span className="flex items-center">
-                                <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
+                                <Copy className="mr-2 h-3.5 w-3.5" /> Copy
                               </span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => openDeleteMessageModal(msg)}
-                              className="message-action-item message-action-delete cursor-pointer text-xs rounded-lg py-2 px-3"
-                            >
-                              <span className="flex items-center">
-                                <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
-                              </span>
-                            </DropdownMenuItem>
+                            {isCurrentUser && (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => handleEditClick(msg)}
+                                  className="message-action-item message-action-edit cursor-pointer text-xs rounded-lg py-2 px-3"
+                                >
+                                  <span className="flex items-center">
+                                    <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
+                                  </span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => openDeleteMessageModal(msg)}
+                                  className="message-action-item message-action-delete cursor-pointer text-xs rounded-lg py-2 px-3"
+                                >
+                                  <span className="flex items-center">
+                                    <Trash2 className="mr-2 h-3.5 w-3.5" />{" "}
+                                    Delete
+                                  </span>
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
@@ -496,6 +551,9 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
 
       {/* Auto-scroll anchor */}
       <div ref={messagesEndRef} />
+      <span className="sr-only" role="status" aria-live="polite">
+        {copyAnnouncement}
+      </span>
     </div>
   );
 };

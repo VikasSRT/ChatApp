@@ -26,6 +26,19 @@ const messageSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    readBy: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        readAt: {
+          type: Date,
+          required: true,
+        },
+      },
+    ],
     // for future: files, images, etc.
     // attachments: [ ... ],
   },

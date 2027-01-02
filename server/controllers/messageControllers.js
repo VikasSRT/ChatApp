@@ -16,6 +16,7 @@ const formatMessage = (message, roomId) => ({
   createdAt: message.createdAt,
   updatedAt: message.updatedAt,
   clientTempId: message.clientTempId,
+  readBy: message.readBy,
 });
 
 const recoverExistingMessage = async (existingMessage, room, roomId, req) => {
@@ -205,6 +206,7 @@ const getMessages = async (req, res) => {
       currentUserId,
       createdAt: msg.createdAt,
       updatedAt: msg.updatedAt,
+      readBy: msg.readBy,
     }));
 
     // 4. Return success

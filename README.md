@@ -10,6 +10,7 @@ Baatein is a full-stack real-time chat application built with React, Express, Mo
 - Real-time message delivery and typing indicators
 - Optimistic text messages with retry support
 - Message editing and deletion
+- Copying messages and read receipts
 - In-chat message search
 - Online and offline presence indicators
 - Paginated message history with 50-message pages
@@ -135,6 +136,7 @@ Authenticated REST endpoints require a bearer JWT. Socket.IO connections also re
 - The React client uses lazy-loaded routes, Zustand for chat/UI state, and Socket.IO for presence and live message updates.
 - REST requests are used for initial history and mutations; socket events reconcile already-confirmed messages and chat previews.
 - Messages are paginated in 50-item pages. Opening a chat loads the newest page and scrolls directly to the bottom; scrolling near the top loads older pages through a compound `before`/`beforeId` cursor and preserves the timeline position.
+- Incoming messages are marked read while their conversation is open in a visible tab; per-message reader timestamps are persisted and broadcast to room members.
 - Pagination returns an object cursor containing the oldest page message's `before` timestamp and `beforeId` ID; the server fetches `limit + 1` records to accurately calculate `hasMore`.
 - MongoDB indexes support room membership, chat ordering, compound cursor pagination, and duplicate timestamp safety.
 - The chat shell uses dynamic viewport units and an independently scrolling conversation list, message timeline, and composer.
