@@ -14,6 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import useUIStore from "@/stores/useUIStore";
 import useChatStore from "@/stores/useChatStore";
 import UserSearchBar from "./navbar/UserSearchBar";
+import ThemeToggle from "./ThemeToggle";
 
 export const Navbar = () => {
   const { tokenSetter, userData } = useAuth();
@@ -71,6 +72,7 @@ export const Navbar = () => {
 
           {/* Right Side Controls */}
           <div className="flex items-center space-x-3">
+            <ThemeToggle />
             {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import { RouterProvider } from "react-router";
 import PrivateRoute from "./components/PrivateRoute";
 import PublicRoute from "./components/PublicRoute";
+import { ThemeProvider } from "./context/ThemeContext";
 
 const Home = lazy(() => import("./pages/Home"));
 const LoginForm = lazy(() =>
@@ -55,9 +56,9 @@ const router = createBrowserRouter([
 
 const App = () => {
   return (
-    <div className="">
+    <ThemeProvider>
       <RouterProvider router={router} />
-    </div>
+    </ThemeProvider>
   );
 };
 

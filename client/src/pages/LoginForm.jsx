@@ -18,6 +18,7 @@ import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
 
 // Password validation schema
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -61,6 +62,7 @@ export function LoginForm() {
 
   return (
     <div className="auth-screen min-h-[500px] flex items-center justify-center p-4">
+      <ThemeToggle className="fixed right-4 top-4 z-50 sm:right-6 sm:top-6" />
       <Card className="auth-panel w-full max-w-md">
         <div className="relative z-10">
           <div className="auth-heading">

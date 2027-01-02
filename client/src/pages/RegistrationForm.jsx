@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApi } from "@/hooks/useApi";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
@@ -76,6 +77,7 @@ export function RegistrationForm() {
 
   return (
     <div className="auth-screen min-h-[600px] flex items-center justify-center p-4">
+      <ThemeToggle className="fixed right-4 top-4 z-50 sm:right-6 sm:top-6" />
       <Card className="auth-panel w-full max-w-md">
         <div className="relative z-10">
           <div className="auth-heading">

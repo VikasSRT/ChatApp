@@ -32,9 +32,47 @@ const allowedOrigins = [
   "http://127.0.0.1:4000",
 ].filter(Boolean);
 
+const configuredFrontendHost = (() => {
+  try {
+    return new URL(process.env.FRONTEND_URL).hostname;
+  } catch {
+    return null;
+  }
+})();
+
+const isAllowedDevelopmentOrigin = (origin) => {
+  if (process.env.NODE_ENV === "production") return false;
+
+  try {
+    const { hostname, port, protocol } = new URL(origin);
+    const portNumber = Number(port);
+    const isVitePort = portNumber >= 4000 && portNumber <= 4010;
+    const isDevelopmentHost =
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === configuredFrontendHost;
+
+    return protocol === "http:" && isVitePort && isDevelopmentHost;
+  } catch {
+    return false;
+  }
+};
+
+const corsOrigin = (origin, callback) => {
+  if (
+    !origin ||
+    allowedOrigins.includes(origin) ||
+    isAllowedDevelopmentOrigin(origin)
+  ) {
+    return callback(null, true);
+  }
+
+  return callback(new Error("Origin is not allowed by CORS"));
+};
+
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: corsOrigin,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -43,7 +81,7 @@ app.use(
 
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: corsOrigin,
     credentials: true,
   },
 });
