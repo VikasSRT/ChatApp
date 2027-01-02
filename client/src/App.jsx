@@ -21,37 +21,37 @@ const PageLoading = () => (
 );
 
 const router = createBrowserRouter([
-    {
-      path: "/",
-      element: (
-        <Suspense fallback={<PageLoading />}>
-          <PrivateRoute>
-            <Home />
-          </PrivateRoute>
-        </Suspense>
-      ),
-    },
-    {
-      path: "/login",
-      element: (
-        <Suspense fallback={<PageLoading />}>
-          <PublicRoute>
-            <LoginForm />
-          </PublicRoute>
-        </Suspense>
-      ),
-    },
-    {
-      path: "/signup",
-      element: (
-        <Suspense fallback={<PageLoading />}>
-          <PublicRoute>
-            <RegistrationForm />
-          </PublicRoute>
-        </Suspense>
-      ),
-    },
-  ]);
+  {
+    path: "/",
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <PrivateRoute>
+          <Home />
+        </PrivateRoute>
+      </Suspense>
+    ),
+  },
+  {
+    path: "/login",
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <PublicRoute>
+          <LoginForm />
+        </PublicRoute>
+      </Suspense>
+    ),
+  },
+  {
+    path: "/signup",
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <PublicRoute>
+          <RegistrationForm />
+        </PublicRoute>
+      </Suspense>
+    ),
+  },
+]);
 
 const App = () => {
   return (

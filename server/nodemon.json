@@ -1,0 +1,13 @@
+{
+  "watch": [
+    "*.js",
+    "config",
+    "controllers",
+    "middleware",
+    "models",
+    "routes",
+    "utils"
+  ],
+  "ignore": ["*.test.js", "test/**", "node_modules/**", ".env", ".env.*"],
+  "ext": "js,json"
+}

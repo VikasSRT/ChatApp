@@ -37,7 +37,7 @@ export const useApi = (initialUrl = "", method = "GET") => {
         throw error;
       }
     },
-    [initialUrl, method]
+    [initialUrl, method],
   );
 
   useEffect(() => {

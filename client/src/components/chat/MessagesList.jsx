@@ -410,7 +410,9 @@ const MessagesList = ({ messagesEndRef, searchState, matchedMessages }) => {
                               size="sm"
                               variant="ghost"
                               className="h-6 px-2 text-[10px] text-white hover:bg-white/15"
-                              onClick={() => handleRetryMessage(msg.clientTempId)}
+                              onClick={() =>
+                                handleRetryMessage(msg.clientTempId)
+                              }
                             >
                               <RefreshCw className="mr-1 h-3 w-3" /> Retry
                             </Button>

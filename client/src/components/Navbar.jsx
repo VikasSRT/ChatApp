@@ -48,7 +48,9 @@ export const Navbar = () => {
               size="icon"
               className="cursor-pointer md:hidden gap-2! justify-start mr-0!"
               onClick={handleSidebarToggle}
-              aria-label={sidebarOpen ? "Close conversations" : "Open conversations"}
+              aria-label={
+                sidebarOpen ? "Close conversations" : "Open conversations"
+              }
             >
               <Menu className="h-5 w-5 text-gray-500" />
             </Button>

@@ -10,6 +10,7 @@ const { Server } = require("socket.io");
 const { createServer } = require("http");
 const jwt = require("jsonwebtoken");
 const cors = require("cors");
+const mongoose = require("mongoose");
 const connectDB = require("./config/connectDb");
 const Room = require("./models/Room");
 const User = require("./models/User");
@@ -19,8 +20,6 @@ const roomRoutes = require("./routes/room");
 const messageRoutes = require("./routes/messages");
 const userRoutes = require("./routes/users");
 const { protect } = require("./middleware/authMiddleware");
-
-connectDB();
 
 const app = express();
 const server = createServer(app);
@@ -230,6 +229,32 @@ const handleRootRequest = (req, res) => {
 };
 app.get("/", handleRootRequest);
 
-const handleServerListening = () =>
-  console.log(`Server is running on port ${process.env.PORT}`);
-server.listen(process.env.PORT, handleServerListening);
+const port = Number(process.env.PORT) || 3000;
+
+const handleServerListening = () => {
+  console.log(`Server is running on port ${port}`);
+  connectDB();
+};
+
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.log(
+      `Backend is already running on port ${port}; keeping the existing server. Set PORT to use another port.`,
+    );
+    mongoose.disconnect().finally(() => process.exit(0));
+    return;
+  }
+  throw error;
+});
+
+server.listen(port, handleServerListening);
+
+const shutdown = (signal) => {
+  console.log(`Received ${signal}. Shutting down...`);
+  io.close(() => {
+    mongoose.disconnect().finally(() => process.exit(0));
+  });
+};
+
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));

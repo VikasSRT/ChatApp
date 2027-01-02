@@ -350,8 +350,14 @@ body {
     radial-gradient(circle, rgba(116, 159, 217, 0.16) 1px, transparent 1.2px),
     linear-gradient(rgba(116, 159, 217, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(116, 159, 217, 0.035) 1px, transparent 1px);
-  background-size: 26px 26px, 104px 104px, 104px 104px;
-  background-position: 0 0, -1px -1px, -1px -1px;
+  background-size:
+    26px 26px,
+    104px 104px,
+    104px 104px;
+  background-position:
+    0 0,
+    -1px -1px,
+    -1px -1px;
 }
 
 .message-timeline .chat-bubble {
@@ -430,7 +436,10 @@ body {
   border: 1px solid transparent;
   background: transparent;
   color: #a6b8d2;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .composer .emoji-button:hover {
@@ -455,7 +464,13 @@ body {
   display: grid;
   place-items: center;
   padding: 32px 16px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(77, 132, 140, 0.16), transparent 42%), #11161c;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(77, 132, 140, 0.16),
+      transparent 42%
+    ),
+    #11161c;
 }
 
 .auth-panel {
@@ -702,7 +717,10 @@ body {
   border: 1px solid rgba(107, 159, 230, 0.48);
   background: rgba(59, 115, 196, 0.08);
   color: #a8c9fa;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .search-chat-action:hover {
@@ -726,7 +744,9 @@ body {
   border-radius: 6px;
   background: transparent;
   color: #a6b8d2;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .clear-search-button:hover {
@@ -786,7 +806,9 @@ body {
 
 .message-action-trigger {
   color: #a6b8d2;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .message-action-trigger:hover,
@@ -808,7 +830,9 @@ body {
 .message-action-item {
   min-height: 34px;
   border-radius: 6px;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .message-action-edit,
@@ -903,8 +927,14 @@ body {
     radial-gradient(circle, rgba(137, 176, 229, 0.16) 1px, transparent 1.2px),
     linear-gradient(rgba(137, 176, 229, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(137, 176, 229, 0.035) 1px, transparent 1px);
-  background-size: 26px 26px, 104px 104px, 104px 104px;
-  background-position: 0 0, -1px -1px, -1px -1px;
+  background-size:
+    26px 26px,
+    104px 104px,
+    104px 104px;
+  background-position:
+    0 0,
+    -1px -1px,
+    -1px -1px;
 }
 
 .chat-header,
@@ -968,7 +998,13 @@ body {
 }
 
 .auth-screen {
-  background: radial-gradient(ellipse at 50% 0%, rgba(63, 117, 190, 0.2), transparent 42%), #0e1624;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(63, 117, 190, 0.2),
+      transparent 42%
+    ),
+    #0e1624;
 }
 
 .auth-panel {
@@ -1132,7 +1168,9 @@ body {
   padding: 0 18px;
   font-size: 14px;
   font-weight: 600;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .app-dialog__primary-action {

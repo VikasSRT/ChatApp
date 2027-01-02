@@ -20,18 +20,22 @@ const ChatArea = () => {
     currentMatchIndex: 0,
   });
   const searchTerm = searchState.searchTerm.trim().toLowerCase();
-  const matchedMessages = useMemo(() => searchTerm
-    ? messages
-        .map((msg, messageIndex) => ({
-          messageId: msg._id,
-          messageIndex,
-          content:
-            typeof msg.content === "string"
-              ? msg.content
-              : JSON.stringify(msg.content ?? ""),
-        }))
-        .filter((msg) => msg.content.toLowerCase().includes(searchTerm))
-    : [], [messages, searchTerm]);
+  const matchedMessages = useMemo(
+    () =>
+      searchTerm
+        ? messages
+            .map((msg, messageIndex) => ({
+              messageId: msg._id,
+              messageIndex,
+              content:
+                typeof msg.content === "string"
+                  ? msg.content
+                  : JSON.stringify(msg.content ?? ""),
+            }))
+            .filter((msg) => msg.content.toLowerCase().includes(searchTerm))
+        : [],
+    [messages, searchTerm],
+  );
 
   // Auto-scroll ref
   const messagesEndRef = useRef(null);

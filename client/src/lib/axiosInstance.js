@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const axiosInstance = axios.create({baseURL: `${import.meta.env.VITE_BASE_URL}/api`});
+const axiosInstance = axios.create({
+  baseURL: `${import.meta.env.VITE_BASE_URL}/api`,
+});
 
 axiosInstance.interceptors.request.use(
   (config) => {
@@ -11,7 +13,7 @@ axiosInstance.interceptors.request.use(
     return config;
   },
 
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 axiosInstance.interceptors.response.use(

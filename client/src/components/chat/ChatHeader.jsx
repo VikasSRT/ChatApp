@@ -63,7 +63,9 @@ const ChatHeader = ({ searchState, setSearchState, totalMatches }) => {
         ? totalMatches - 1
         : searchState.currentMatchIndex - 1;
     setSearchState({ ...searchState, currentMatchIndex: newIndex });
-    window.dispatchEvent(new CustomEvent("scrollToMatch", { detail: newIndex }));
+    window.dispatchEvent(
+      new CustomEvent("scrollToMatch", { detail: newIndex }),
+    );
   };
 
   const handleNextMatch = () => {
@@ -72,7 +74,9 @@ const ChatHeader = ({ searchState, setSearchState, totalMatches }) => {
         ? 0
         : searchState.currentMatchIndex + 1;
     setSearchState({ ...searchState, currentMatchIndex: newIndex });
-    window.dispatchEvent(new CustomEvent("scrollToMatch", { detail: newIndex }));
+    window.dispatchEvent(
+      new CustomEvent("scrollToMatch", { detail: newIndex }),
+    );
   };
 
   const handleOpenMembersModal = () => setShowMembersModal(true);
